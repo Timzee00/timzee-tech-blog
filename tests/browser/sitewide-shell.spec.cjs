@@ -411,3 +411,24 @@ test("Narrow-screen menu remains accessible and on-screen at 390px", async ({ pa
   expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.clientWidth+2);
   await expect(menu.getByRole("link",{name:"For You"})).toBeVisible();
 });
+
+test("homepage renders its first feed batch before the categories request resolves", async ({ page }) => {
+  await mockSite(page, { populated: true });
+  await page.route("**/rest/v1/categories**", async route => {
+    await new Promise(resolve => setTimeout(resolve, 1800));
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([{
+        id: "44444444-4444-4444-8444-444444444444",
+        name: "Delayed category",
+        color: "#087f73",
+        description: "A deliberately delayed category fixture"
+      }])
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.locator("#latestPosts .post-card").first()).toBeVisible({ timeout: 1200 });
+  await expect(page.locator("#categoryNav")).toContainText("Delayed category", { timeout: 2500 });
+});

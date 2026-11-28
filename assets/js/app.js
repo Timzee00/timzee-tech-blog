@@ -1098,17 +1098,24 @@ async function boot() {
 
   // First meaningful content does not wait for sidebar widgets, identity,
   // advertisements or custom-theme lookups.
-  const [categories, feed] = await Promise.all([categoriesPromise, postsPromise]);
-  state.categories = categories;
+  // The first feed batch is the primary content. Do not make it wait for
+  // category metadata: a slow secondary lookup must not hold the first paint.
+  const feed = await postsPromise;
   state.posts = feed.items;
   state.feedCategory = "all";
   state.postsCursor = feed.nextCursor;
   state.hasMorePosts = feed.hasMore;
-  renderNav(state.categories);
-  renderCategories();
   renderLists();
   void hydratePublicHandles(state.posts).then(()=>renderLists())
     .catch(error=>console.warn("Post usernames unavailable",error));
+
+  // Category navigation and cards hydrate independently after their own
+  // response; the feed remains visible and usable while this request is pending.
+  void categoriesPromise.then(categories => {
+    state.categories = categories;
+    renderNav(state.categories);
+    renderCategories();
+  });
   // Rankings, sidebar data and recommendations load only when approached.
   refreshTrending(state.activeCategory);
   renderPopular();
@@ -1182,9 +1189,12 @@ async function boot() {
   syncCommunityJoinLinks();
   showAdminLinks();
   if(state.user?.id){
-    // No reader-personalization bundle or related DB work for anonymous traffic.
-    void import("./reader-home.mjs").then(({mountReaderHome})=>
-      mountReaderHome(state.user,{posts:state.posts,categories:state.categories})
+    // Personalized reader modules use the resolved category data without
+    // delaying the public feed or the rest of the shared page shell.
+    void categoriesPromise.then(categories =>
+      import("./reader-home.mjs").then(({mountReaderHome})=>
+        mountReaderHome(state.user,{posts:state.posts,categories})
+      )
     ).catch(error=>console.warn("Reader home unavailable:",error));
   }
 

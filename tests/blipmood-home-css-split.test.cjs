@@ -33,15 +33,19 @@ test("homepage-only CSS bundle is compiled, versioned and doesn't replace shared
  assert.match(build,/contents=contents\.replace\(fullCss,'href="assets\/css\/styles-home\.css"'\)/);
  assert.match(build,/const versioned = contents\.replace/);
 });
-
-test("guest homepage does not eagerly download personalized reader modules",()=>{
+test("guest homepage keeps reader personalization lazy and resolves category metadata only for signed-in members",()=>{
  const app=read("assets/js/app.js");
  assert.doesNotMatch(app,/^import \{mountReaderHome\} from "\.\/reader-home\.mjs";/m);
- assert.match(app,/if\(state\.user\?\.id\)\{\s*\/\/ No reader-personalization/);
- assert.match(app,/import\("\.\/reader-home\.mjs"\)\.then\(\(\{mountReaderHome\}\)=>/);
- assert.match(app,/mountReaderHome\(state\.user,\{posts:state\.posts,categories:state\.categories\}\)/);
+ assert.match(app,/if\(state\.user\?\.id\)\{\s*\/\/ Personalized reader modules/);
+ assert.match(app,/void categoriesPromise\.then\(categories =>\s*import\("\.\/reader-home\.mjs"\)\.then\(\(\{mountReaderHome\}\)=>/);
+ assert.match(app,/mountReaderHome\(state\.user,\{posts:state\.posts,categories\}\)/);
 });
-
+test("homepage feed renders before secondary category metadata resolves",()=>{
+ const app=read("assets/js/app.js");
+ assert.match(app,/const feed = await postsPromise/);
+ assert.doesNotMatch(app,/const \[categories, feed\] = await Promise\.all\(\[categoriesPromise, postsPromise\]\)/);
+ assert.match(app,/void categoriesPromise\.then\(categories => \{\s*state\.categories = categories;\s*renderNav\(state\.categories\);\s*renderCategories\(\);/);
+});
 test("homepage styles are bundled and unchanged assets keep stable cache keys",()=>{
  const build=read("scripts/build-site.mjs"),html=read("index.html"),home=imports(read("assets/css/styles-home.css"));
  for(const name of ["blipmood-home.css","blipmood-home-refresh.css","blipmood-neon-experience.css"])
