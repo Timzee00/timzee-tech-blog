@@ -1,16 +1,18 @@
 // One information architecture for the desktop rail and mobile menu.
+import { icon } from "./icons.js";
+
 const GROUPS=[
  {label:"Discover",links:[
-  ["⌂","Home","/index.html"],["✧","For You","/fyp.html"],["▷","Reels","/video.html"],
-  ["◉","Live Spaces","/spaces.html"],["▦","Communities","/discussion.html"],
-  ["◈","Marketplace","/marketplace.html"]]},
+  ["home","Home","/index.html"],["fyp","For You","/fyp.html"],["video","Reels","/video.html"],
+  ["mic","Live Spaces","/spaces.html"],["discussion","Communities","/discussion.html"],
+  ["marketplace","Marketplace","/marketplace.html"]]},
  {label:"Connect",links:[
-  ["◇","Messages","/chat.html"],["◌","Status","/stories.html"],
-  ["♧","My Profile","/profile.html"],["♢","Notifications","/profile.html?tab=notifications"]]},
+  ["chat","Messages","/chat.html"],["stories","Status","/stories.html"],
+  ["profile","My Profile","/profile.html"],["bell","Notifications","/profile.html?tab=notifications"]]},
  {label:"Your space",links:[
-  ["⚙","Settings","/settings.html"],["?","Help & Support","/support.html"],
-  ["★","Leaderboard","/index.html#leaderboardList"],
-  ["✧","Blip Earn","/blip-earn.html"],["▤","Offline workspace","/offline.html"]]}
+  ["settings","Settings","/settings.html"],["comment","Help & Support","/support.html"],
+  ["star","Leaderboard","/index.html#leaderboardList"],
+  ["crown","Blip Earn","/blip-earn.html"],["download","Offline workspace","/offline.html"]]}
 ];
 const current=location.pathname.split("/").pop()||"index.html";
 const safeSkip=new Set(["login.html","welcome.html","404.html"]);
@@ -21,9 +23,9 @@ function active(path){
 }
 function makeLinks(){
  return GROUPS.map(group=>'<div class="bm-rail-group"><h3>'+group.label+'</h3>'+
- group.links.map(([symbol,label,href])=>'<a href="'+href+'" class="bm-rail-link'+
+ group.links.map(([iconName,label,href])=>'<a href="'+href+'" class="bm-rail-link'+
  (active(href)?' is-active':'')+'"'+(active(href)?' aria-current="page"':'')+
- '><span class="bm-rail-icon" aria-hidden="true">'+symbol+'</span><span>'+label+'</span></a>').join("")+
+ '><span class="bm-rail-icon">'+icon(iconName)+'</span><span>'+label+'</span></a>').join("")+
  '</div>').join("");
 }
 function install(){
@@ -63,7 +65,8 @@ css.textContent=`
  font-size:.86rem;font-weight:700;color:inherit;text-decoration:none;box-sizing:border-box}
 .bm-rail-link:hover,.bm-rail-link:focus-visible{background:#6758dc29;color:white}
 .bm-rail-link.is-active{color:#e2cdff;background:linear-gradient(90deg,#805ce438,#4b60e819)}
-.bm-rail-icon{width:23px;font-size:1.22rem;display:inline-flex;justify-content:center;font-weight:700}
+.bm-rail-icon{width:23px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.bm-rail-icon .bm-icon{display:block;width:20px;height:20px}
 .bm-rail-bottom{font-size:.69rem;color:#7da3ba;padding:13px;border-top:1px solid #ffffff1d}
 .bm-drawer-navigation{display:grid;gap:5px;padding:12px 9px;min-width:0;max-width:100%;overflow-y:auto}
 .bm-drawer-navigation .bm-rail-group{margin:0 0 7px}.bm-drawer-navigation .bm-rail-group h3{margin:12px 10px 5px}

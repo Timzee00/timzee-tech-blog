@@ -42,3 +42,19 @@ test("chat and community icon slots hydrate without removing reaction emoji choi
   assert.match(read("assets/js/chat-v2.js"),/querySelectorAll\("\[data-bm-icon\]"\)/);
   assert.match(read("assets/js/chat-context-menu.js"),/data-emoji=/);
 });
+
+test("unified desktop and mobile navigation uses shared SVG icons", async () => {
+  const menu = read("assets/js/blipmood-unified-menu.mjs");
+  const { icon } = await import("../assets/js/icons.js");
+  assert.ok(menu.includes('import { icon } from "./icons.js";'));
+  assert.ok(menu.includes("group.links.map(([iconName,label,href])=>"));
+  assert.ok(menu.includes("icon(iconName)"));
+  const names = [...menu.matchAll(/\["([a-z-]+)","[^"]+","\/[^"]+"\]/g)].map(match => match[1]);
+  assert.equal(names.length, 15);
+  for (const name of names) {
+    const markup = icon(name);
+    assert.match(markup, /^<svg\b/);
+    assert.match(markup, /aria-hidden="true"/);
+    if (name !== "discussion") assert.notEqual(markup, icon("discussion"), "Missing shared icon: " + name);
+  }
+});
