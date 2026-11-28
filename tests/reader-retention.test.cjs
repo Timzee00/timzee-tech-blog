@@ -103,7 +103,8 @@ test("retention surfaces are wired to existing homepage, posts, bookmarks and se
  for(const id of ["readerJourneySection","readerContinue","readerFollowing","readerInterests","readerBookmarksLink"])
    assert.match(homepage,new RegExp('id="'+id+'"'));
  assert.match(post,/mountArticleJourney\(\{post,user:state\.user\}\)/);
- assert.match(app,/mountReaderHome\(state\.user,\{posts:state\.posts,categories:state\.categories\}\)/);
+ assert.match(app,/void categoriesPromise\.then\(categories =>\s*import\("\.\/reader-home\.mjs"\)\.then\(\(\{mountReaderHome\}\)=>/);
+ assert.match(app,/mountReaderHome\(state\.user,\{posts:state\.posts,categories\}\)/);
  assert.match(profile,/mountReadingLibrary\(state\.user\)/);
  assert.match(profilePage,/id="profileReadingList"/);
  assert.match(settings,/data-path="privacy\.rememberReading"/);
