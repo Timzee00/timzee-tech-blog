@@ -47,10 +47,10 @@ test("unified desktop and mobile navigation uses shared SVG icons", async () => 
   const menu = read("assets/js/blipmood-unified-menu.mjs");
   const { icon } = await import("../assets/js/icons.js");
   assert.ok(menu.includes('import { icon } from "./icons.js";'));
-  assert.ok(menu.includes("group.links.map(([iconName,label,href])=>"));
+  assert.ok(menu.includes("PRIMARY_LINKS.map(([iconName, label, href]) =>"));
   assert.ok(menu.includes("icon(iconName)"));
-  const names = [...menu.matchAll(/\["([a-z-]+)","[^"]+","\/[^"]+"\]/g)].map(match => match[1]);
-  assert.equal(names.length, 15);
+  const names = [...menu.matchAll(/\["([a-z-]+)",\s*"[^"]+",\s*"\/[^"]+"\]/g)].map(match => match[1]);
+  assert.deepEqual(names, ["home", "search", "plus", "chat", "profile"]);
   for (const name of names) {
     const markup = icon(name);
     assert.match(markup, /^<svg\b/);

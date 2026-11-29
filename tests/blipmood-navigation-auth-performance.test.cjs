@@ -54,3 +54,37 @@ test("curator writes are idempotent and do not generate 23505 duplicate errors",
  assert.match(scout,/\.maybeSingle\(\)/);
  assert.match(scout,/duplicates\+\+; continue/);
 });
+
+test("global navigation has five primary destinations and specialized areas remain discoverable",()=>{
+ const menu=read("assets/js/blipmood-unified-menu.mjs");
+ const discover=read("discover.html"),create=read("create.html");
+ assert.match(menu,/\["home", "Home", "\/fyp\.html"\]/);
+ assert.match(menu,/\["search", "Discover", "\/discover\.html"\]/);
+ assert.match(menu,/\["plus", "Create", "\/create\.html"\]/);
+ assert.match(menu,/\["chat", "Messages", "\/chat\.html"\]/);
+ assert.match(menu,/\["profile", "Profile", "\/profile\.html"\]/);
+ assert.equal((menu.match(/\["(?:home|search|plus|chat|profile)", "/g)||[]).length,5);
+ for(const route of ["discussion.html","video.html","stories.html","spaces.html","marketplace.html","novels.html","my-tech.html","launches.html"]) assert.ok(discover.includes(route),route);
+ for(const route of ["discussion.html","stories.html","videos.html","novels.html","marketplace.html","spaces.html","creator-studio.html"]) assert.ok(create.includes(route),route);
+ assert.match(read("my-tech.html"),/<h1>Tech Brief<\/h1>/);
+ assert.match(read("fyp.html"),/<title>Home — Blipmood<\/title>/);
+});
+test("community and chat secondary actions remain available through progressive disclosure",()=>{
+ const discussion=read("discussion.html"),chat=read("chat.html"),css=read("assets/css/discussion-enhancements.css");
+ assert.match(discussion,/<details class="forum-sidebar-tools">/);
+ assert.match(discussion,/data-forum-nav="saved"/);
+ assert.match(discussion,/id="forumInterestButton"/);
+ assert.match(discussion,/href="spaces.html" class="forum-nav-item forum-spaces-link"/);
+ assert.match(css,/\.forum-sidebar-tools>summary/);
+ assert.match(chat,/data-tab="blocked" role="tab" aria-selected="false" hidden>Blocked/);
+ assert.match(chat,/id="chatBlockedToggle"/);
+});
+test("profile content tabs are focused and personal management links are self-only",()=>{
+ const html=read("profile.html"),js=read("assets/js/profile.js"),settings=read("settings.html");
+ assert.doesNotMatch(html,/<button data-tab="settings"/);
+ assert.doesNotMatch(html,/<button data-tab="notifications"/);
+ assert.match(html,/data-profile-private-link href="settings.html#account"/);
+ assert.match(js,/link\.hidden = !isSelf/);
+ assert.match(settings,/Rewards &amp; referrals/);
+ assert.match(settings,/id="notifications"/);
+});

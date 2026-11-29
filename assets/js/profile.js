@@ -818,6 +818,9 @@ function setupProfileTabs() {
   if (!tabs.length || !sections.length) return;
 
   const isSelf = state.user && state.viewingId === state.user.id;
+  const privateLinks = document.querySelector(".profile-private-links");
+  if (privateLinks) privateLinks.hidden = !isSelf;
+  document.querySelectorAll("[data-profile-private-link]").forEach(link => { link.hidden = !isSelf; });
   if (!isSelf) {
     tabs.forEach((btn) => {
       if (["settings", "bookmarks", "notifications"].includes(btn.dataset.tab)) {
