@@ -115,7 +115,8 @@ test("social-first profile keeps the identity header visible across all content 
  const tabs=html.indexOf('id="profileTabs"');
  const overview=html.indexOf('data-profile-section="overview"');
  assert.ok(hero>0&&hero<tabs&&tabs<overview,"Cover, avatar and identity stay above the tab sections");
- for(const tab of ["overview","media","videos","activity","bookmarks","notifications","settings"])
+  assert.match(html,/id="profileTabs" role="group" aria-label="Public profile content"/);
+ for(const tab of ["overview","media","videos","activity","bookmarks"])
   assert.match(html,new RegExp('data-tab="'+tab+'"'));
  for(const id of ["profileCoverImg","profileAvatar","profileFxCanvas","profileFrameName","profileBadges",
   "profileActions","profileSpotlightStats","profileStats","profilePostFeed","profileMediaGallery",
@@ -140,7 +141,12 @@ test("cinematic profile keeps real photo, verified identity and editable setting
  assert.match(html,/<body class="blipmood-profile">/);
  assert.match(html,/href="assets\/css\/blipmood-neon-experience\.css"/);
  assert.match(html,/class="bm-profile-identity-kicker"/);
- assert.match(html,/id="profileTabs" role="group" aria-label="Profile sections"/);
+  assert.match(html,/id="profileTabs" role="group" aria-label="Public profile content"/);
+  assert.match(html,/class="profile-private-links" aria-label="Your account" hidden/);
+  assert.match(html,/data-profile-private-link href="profile.html\\?tab=notifications"/);
+  assert.match(html,/data-profile-private-link href="settings.html#account"/);
+  assert.match(html,/privateLinks\\.hidden = !isSelf/);
+  assert.doesNotMatch(html,/<button[^>]*data-tab="(?:notifications|settings)"/);
  assert.equal((html.match(/<h1\b/g)||[]).length,1);
  for(const id of ["profileCoverImg","profileAvatar","profileFxCanvas","profileFrameName",
  "profileName","profileHandle","profileIdentityExtras","profileBadges","profileActions",
@@ -149,7 +155,7 @@ test("cinematic profile keeps real photo, verified identity and editable setting
  "profileEditor","profileForm","editCoverFile","editAvatarFile","profileFxStudio",
  "fxStudioCanvas","fxSave","fxRestore"])
   assert.ok(html.includes('id="'+id+'"'),"Profile control lost: "+id);
- for(const tab of ["overview","media","videos","activity","bookmarks","notifications","settings"])
+ for(const tab of ["overview","media","videos","activity","bookmarks"])
   assert.ok(html.includes('data-tab="'+tab+'"'),"Tab missing: "+tab);
  assert.match(css,/body\.blipmood-profile\{/);
  assert.match(css,/\.blipmood-profile \.profile-page \.profile-cover-open\{z-index:1\}/);
