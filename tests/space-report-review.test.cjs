@@ -36,7 +36,7 @@ const withEnv=async fn=>{
 test("Live Space report review is POST-only, authenticated and admin-gated",async()=>{
  const {handler,calls}=load();
  assert.equal((await handler({httpMethod:"GET",headers:{}})).statusCode,405);
- assert.equal((await handler(request(valid))).statusCode,401);
+ assert.equal((await handler({httpMethod:"POST",headers:{}})).statusCode,401);
  await withEnv(async()=>assert.equal((await load({role:"user"}).handler(request(valid))).statusCode,403));
  assert.equal(calls.length,0);
 });
