@@ -25,7 +25,6 @@ function makeLinks() {
   ).join("") + '</div>';
 }
 function install() {
-  if (current === "video.html") return;
   if (safeSkip.has(current) || location.pathname.startsWith("/admin/") ||
     location.pathname.startsWith("/super/") || location.pathname.startsWith("/moderator/") ||
     location.pathname.startsWith("/author/")) return;
@@ -70,5 +69,5 @@ css.textContent = `
 @media(max-width:960px){.bm-drawer-navigation{max-height:calc(100dvh - 200px);overflow:auto}}
 `;
 document.head.appendChild(css);
-function boot(){install();}
+function boot(){if(current==="video.html")return;install();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
