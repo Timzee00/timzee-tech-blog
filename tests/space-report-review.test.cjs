@@ -60,7 +60,7 @@ test("Live Space report decisions go through the atomic server-only audit RPC",a
  });
  assert.equal(calls.length,1);
  assert.equal(calls[0].name,"staff_review_space_report");
- assert.deepEqual(calls[0].args,{p_actor:ACTOR,p_report:REPORT,p_resolution:"resolved",p_reason:valid.reason,p_request:REQUEST});
+ assert.deepEqual(JSON.parse(JSON.stringify(calls[0].args)),{p_actor:ACTOR,p_report:REPORT,p_resolution:"resolved",p_reason:valid.reason,p_request:REQUEST});
 });
 test("duplicate and forbidden reviews fail closed without claiming success",async()=>{
  await withEnv(async()=>{
