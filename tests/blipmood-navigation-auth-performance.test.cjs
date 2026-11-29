@@ -80,11 +80,15 @@ test("community and chat secondary actions remain available through progressive 
  assert.match(chat,/id="chatBlockedToggle"/);
 });
 test("profile content tabs are focused and personal management links are self-only",()=>{
- const html=read("profile.html"),js=read("assets/js/profile.js"),settings=read("settings.html");
+ const html=read("profile.html"),js=read("assets/js/profile.js"),settings=read("settings.html"),profileCss=read("assets/css/profile.css"),discussionCss=read("assets/css/discussion-enhancements.css");
  assert.doesNotMatch(html,/<button data-tab="settings"/);
  assert.doesNotMatch(html,/<button data-tab="notifications"/);
  assert.match(html,/data-profile-private-link href="settings.html#account"/);
  assert.match(js,/link\.hidden = !isSelf/);
  assert.match(settings,/Rewards &amp; referrals/);
  assert.match(settings,/id="notifications"/);
+ assert.match(settings,/profile.html\?tab=settings#security/);
+ assert.match(profileCss,/\.profile-private-links/);
+ assert.doesNotMatch(discussionCss,/\.profile-private-links/);
+ assert.doesNotMatch(read("my-tech.html"),/discussion\.html\?mytech=1/);
 });
