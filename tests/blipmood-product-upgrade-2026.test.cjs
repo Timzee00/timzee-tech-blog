@@ -23,11 +23,21 @@ test("annual leaderboard archives champions without resetting lifetime points",(
  assert.match(data,/fetchAnnualLeaderboard/);assert.match(data,/fetchAnnualChampions/);
  assert.match(app,/annual_score/);assert.match(home,/id="annualChampions"/);
 });
-test("neon popup is dismissible and coordinated navigation stays viewport-aware",()=>{
+test("welcome popup is dismissible and five-destination navigation stays viewport-aware",()=>{
  const shell=read("assets/js/site-shell.js"),menu=read("assets/js/blipmood-unified-menu.mjs"),
  hero=read("assets/js/blipmood-welcome.mjs");
  assert.match(shell,/blipmood-unified-menu\.mjs/);assert.match(shell,/blipmood-welcome\.mjs/);
- assert.match(menu,/Discover/);assert.match(menu,/Connect/);assert.match(menu,/Your space/);
+ const primaryLinks=menu.match(/const PRIMARY_LINKS = \[([\s\S]*?)\n\];/)?.[1]||"";
+ assert.deepEqual(
+  [...primaryLinks.matchAll(/\["([^"]+)", "([^"]+)", "([^"]+)"\]/g)].map(([,key,label,href])=>[key,label,href]),
+  [
+   ["home","Home","/fyp.html"],
+   ["search","Discover","/discover.html"],
+   ["plus","Create","/create.html"],
+   ["chat","Messages","/chat.html"],
+   ["profile","Profile","/profile.html"]
+  ]
+ );
  assert.match(menu,/max-height:calc\(100dvh - 200px\)/);
  assert.match(hero,/aria-modal/);assert.match(hero,/bm-welcome-close/);assert.match(hero,/prefers-reduced-motion/);
  assert.match(hero,/calc\(100dvh - 18px\)/);
