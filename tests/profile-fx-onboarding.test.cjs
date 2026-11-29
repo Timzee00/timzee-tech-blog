@@ -145,7 +145,7 @@ test("cinematic profile keeps real photo, verified identity and editable setting
   assert.match(html,/class="profile-private-links" aria-label="Your account" hidden/);
   assert.match(html,/data-profile-private-link href="profile.html\?tab=notifications"/);
   assert.match(html,/data-profile-private-link href="settings.html#account"/);
-  assert.match(html,/privateLinks\.hidden = !isSelf/);
+  assert.match(logic,/privateLinks\.hidden = !isSelf/);
   assert.doesNotMatch(html,/<button[^>]*data-tab="(?:notifications|settings)"/);
  assert.equal((html.match(/<h1\b/g)||[]).length,1);
  for(const id of ["profileCoverImg","profileAvatar","profileFxCanvas","profileFrameName",
