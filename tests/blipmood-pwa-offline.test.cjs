@@ -34,7 +34,10 @@ test("Offline page supports useful drafts, notes and checklist without pretendin
  assert.match(html,/data\.tasks\.length>=20/);
  assert.match(html,/not encrypted or backed up/);
  assert.match(html,/never publish or send messages automatically/);
- assert.match(read("assets/js/blipmood-unified-menu.mjs"),/Offline workspace/);
+ assert.match(html,/Offline workspace/);
+ const menu=read("assets/js/blipmood-unified-menu.mjs");
+ assert.doesNotMatch(menu,/Offline workspace/);
+ assert.match(read("settings.html"),/href="offline\.html">Open offline workspace<\/a>/);
 });
 
 function workerHarness(){

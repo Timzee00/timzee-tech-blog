@@ -97,15 +97,17 @@
         </section>
       </section>
       <div class="container">
-        <div class="profile-tabs" id="profileTabs" role="group" aria-label="Profile sections">
+        <div class="profile-tabs" id="profileTabs" role="group" aria-label="Public profile content">
           <button class="active" data-tab="overview" type="button">Posts</button>
           <button data-tab="media" type="button">Media</button>
           <button data-tab="videos" type="button">Videos</button>
           <button data-tab="activity" type="button">Activity</button>
           <button data-tab="bookmarks" type="button">Saved</button>
-          <button data-tab="notifications" type="button">Notifications</button>
-          <button data-tab="settings" type="button">Settings</button>
         </div>
+        <nav class="profile-private-links" aria-label="Your account" hidden>
+          <a data-profile-private-link href="profile.html?tab=notifications">Notifications inbox</a>
+          <a data-profile-private-link href="settings.html#account">Account settings</a>
+        </nav>
       </div>
 
       <section class="container profile-grid active" data-profile-section="overview">
@@ -263,7 +265,7 @@
             </form>
 
             <form novalidate id="privacyForm" class="form-grid">
-              <h4>Privacy & Notifications</h4>
+              <h4 id="privacy">Privacy & Notifications</h4>
               <label><input type="checkbox" id="toggleMessages"> Allow direct messages</label>
               <label><input type="checkbox" id="toggleRequests"> Allow friend requests</label>
               <label><input type="checkbox" id="toggleEmail"> Show email on profile</label>
@@ -276,7 +278,7 @@
             </form>
 
             <form novalidate id="securityForm" class="form-grid">
-              <h4>Account Security</h4>
+              <h4 id="security">Account Security</h4>
               <input type="email" id="securityEmail" placeholder="Current email" readonly>
               <input type="email" id="securityNewEmail" placeholder="New email (optional)">
               <input type="password" id="securityPassword" placeholder="New password">

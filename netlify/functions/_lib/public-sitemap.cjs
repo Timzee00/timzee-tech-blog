@@ -4,6 +4,7 @@
 const SITE_URL="https://blipmood.netlify.app";
 const STATIC_PATHS=Object.freeze([
   "/",
+  "/discover.html",
   "/discussion.html",
   "/spaces.html",
   "/videos.html",

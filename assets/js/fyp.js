@@ -521,7 +521,24 @@ function wire() {
 }
 async function boot() {
   state.user = await getCurrentUser();
-  if (!state.user) { window.location.href = `login.html?next=${encodeURIComponent(window.location.href)}`; return; }
+  if (!state.user) {
+    const target = $("fypGrid");
+    if (target) {
+      target.setAttribute("aria-busy", "false");
+      target.innerHTML = `<div class="fyp-empty card" role="region" aria-labelledby="homeGuestTitle">
+        <h2 id="homeGuestTitle">Make this your Home feed</h2>
+        <p>Sign in to get a feed shaped by the people you follow, the topics you enjoy and the content you choose to see. You can still explore public Blipmood pages without an account.</p>
+        <div class="settings-inline-actions"><a class="btn" href="login.html?next=fyp.html">Sign in to Blipmood</a><a class="btn ghost" href="index.html">Explore public posts</a></div>
+      </div>`;
+    }
+    const toolbar = document.querySelector(".fyp-toolbar");
+    if (toolbar) toolbar.hidden = true;
+    const heroActions = document.querySelector(".fyp-hero-actions");
+    if (heroActions) heroActions.hidden = true;
+    const settingsLink = $("fypSettingsLink");
+    if (settingsLink) { settingsLink.href = "login.html?next=fyp.html"; settingsLink.textContent = "Sign in"; }
+    return;
+  }
   state.preferences = mergePreferences(await loadUserPreferences(state.user));
   const query = readQuery();
   const remembered = readRemembered(state.user.id);

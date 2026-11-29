@@ -14,13 +14,13 @@ test("menu buttons have labels, one scroll surface and coordinated routes",()=>{
  assert.match(nav,/Status updates/);assert.match(nav,/Messages/);
  assert.match(css,/\.site-menu \.bm-drawer-navigation\{display:block;overflow:visible!important;max-height:none!important/);
  assert.match(css,/\.site-menu \.header-actions \.icon-btn \.nav-action-label\{display:inline/);
- assert.match(read("assets/js/blipmood-unified-menu.mjs"),/Help & Support/);
+ assert.match(read("assets/js/site-shell.js"),/Support/);
 });
 test("fullscreen Reels is isolated from the general navigation menu",()=>{
  const video=read("video.html"),menu=read("assets/js/blipmood-unified-menu.mjs");
  assert.doesNotMatch(video,/blipmood-unified-menu\.mjs/);
  assert.doesNotMatch(menu,/installReelMenu|bmReelMenuToggle|bm-reel-menu-panel/);
- assert.match(menu,/if\(current==="video\.html"\)return;/);
+ assert.match(menu,/if\s*\(current\s*===\s*"video\.html"\)\s*return;/);
 });
 test("authenticated Join community is not redirected back to signup",()=>{
  const app=read("assets/js/app.js"),login=read("assets/js/user-auth.js");
@@ -53,4 +53,42 @@ test("curator writes are idempotent and do not generate 23505 duplicate errors",
  assert.match(scout,/\.upsert\(payload, \{onConflict:"url",ignoreDuplicates:true\}\)/);
  assert.match(scout,/\.maybeSingle\(\)/);
  assert.match(scout,/duplicates\+\+; continue/);
+});
+
+test("global navigation has five primary destinations and specialized areas remain discoverable",()=>{
+ const menu=read("assets/js/blipmood-unified-menu.mjs");
+ const discover=read("discover.html"),create=read("create.html");
+ assert.match(menu,/\["home", "Home", "\/fyp\.html"\]/);
+ assert.match(menu,/\["search", "Discover", "\/discover\.html"\]/);
+ assert.match(menu,/\["plus", "Create", "\/create\.html"\]/);
+ assert.match(menu,/\["chat", "Messages", "\/chat\.html"\]/);
+ assert.match(menu,/\["profile", "Profile", "\/profile\.html"\]/);
+ assert.equal((menu.match(/\["(?:home|search|plus|chat|profile)", "/g)||[]).length,5);
+ for(const route of ["discussion.html","video.html","stories.html","spaces.html","marketplace.html","novels.html","my-tech.html","launches.html"]) assert.ok(discover.includes(route),route);
+ for(const route of ["discussion.html","stories.html","videos.html","novels.html","marketplace.html","spaces.html","creator-studio.html"]) assert.ok(create.includes(route),route);
+ assert.match(read("my-tech.html"),/<h1>Tech Brief<\/h1>/);
+ assert.match(read("fyp.html"),/<title>Home — Blipmood<\/title>/);
+});
+test("community and chat secondary actions remain available through progressive disclosure",()=>{
+ const discussion=read("discussion.html"),chat=read("chat.html"),css=read("assets/css/discussion-enhancements.css");
+ assert.match(discussion,/<details class="forum-sidebar-tools">/);
+ assert.match(discussion,/data-forum-nav="saved"/);
+ assert.match(discussion,/id="forumInterestButton"/);
+ assert.match(discussion,/href="spaces.html" class="forum-nav-item forum-spaces-link"/);
+ assert.match(css,/\.forum-sidebar-tools>summary/);
+ assert.match(chat,/data-tab="blocked" role="tab" aria-selected="false" hidden>Blocked/);
+ assert.match(chat,/id="chatBlockedToggle"/);
+});
+test("profile content tabs are focused and personal management links are self-only",()=>{
+ const html=read("profile.html"),js=read("assets/js/profile.js"),settings=read("settings.html"),profileCss=read("assets/css/profile.css"),discussionCss=read("assets/css/discussion-enhancements.css");
+ assert.doesNotMatch(html,/<button data-tab="settings"/);
+ assert.doesNotMatch(html,/<button data-tab="notifications"/);
+ assert.match(html,/data-profile-private-link href="settings.html#account"/);
+ assert.match(js,/link\.hidden = !isSelf/);
+ assert.match(settings,/Rewards &amp; referrals/);
+ assert.match(settings,/id="notifications"/);
+ assert.match(settings,/profile.html\?tab=settings#security/);
+ assert.match(profileCss,/\.profile-private-links/);
+ assert.doesNotMatch(discussionCss,/\.profile-private-links/);
+ assert.doesNotMatch(read("my-tech.html"),/discussion\.html\?mytech=1/);
 });

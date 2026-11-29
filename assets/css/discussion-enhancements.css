@@ -17,3 +17,14 @@
   .discussion-discovery-card { min-width: 0; overflow-wrap: anywhere; }
   .discussion-shell :where(button,input,select,textarea) { max-width: 100%; }
 }
+
+
+/* Lower-frequency community destinations stay available without crowding the
+   default sidebar workflow. IDs and data attributes preserve existing handlers. */
+.forum-sidebar-tools{margin-top:8px;border-top:1px solid var(--color-border);padding-top:8px}
+.forum-sidebar-tools>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;padding:8px 10px;border-radius:10px;cursor:pointer;font-weight:750;color:var(--color-text-muted);list-style:none}
+.forum-sidebar-tools>summary::-webkit-details-marker{display:none}
+.forum-sidebar-tools>summary::after{content:"+";font-size:1.1rem}
+.forum-sidebar-tools[open]>summary::after{content:"−"}
+.forum-sidebar-tools>summary:hover,.forum-sidebar-tools>summary:focus-visible{background:var(--color-surface-muted);color:var(--color-text)}
+.forum-sidebar-tools .forum-nav-item{width:100%;text-align:left}

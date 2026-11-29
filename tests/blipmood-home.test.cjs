@@ -29,7 +29,7 @@ test("Blipmood displays the approved identity with a play button on the i", () =
   assert.match(home, /Your world\.[\s\S]*Your mood\./);
 });
 test("Navigation continues to point to real existing site routes", () => {
-  for (const route of ["fyp.html", "video.html", "discussion.html", "marketplace.html", "novels.html", "stories.html", "ai-chat.html", "login.html?view=signup"]) {
+  for (const route of ["fyp.html", "discover.html", "create.html", "video.html", "discussion.html", "marketplace.html", "novels.html", "stories.html", "ai-chat.html", "login.html?view=signup"]) {
     assert.ok(home.includes('href="' + route + '"'), "missing " + route);
   }
 });
