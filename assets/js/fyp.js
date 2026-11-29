@@ -535,6 +535,8 @@ async function boot() {
     if (toolbar) toolbar.hidden = true;
     const heroActions = document.querySelector(".fyp-hero-actions");
     if (heroActions) heroActions.hidden = true;
+    const settingsLink = $("fypSettingsLink");
+    if (settingsLink) { settingsLink.href = "login.html?next=fyp.html"; settingsLink.textContent = "Sign in"; }
     return;
   }
   state.preferences = mergePreferences(await loadUserPreferences(state.user));
