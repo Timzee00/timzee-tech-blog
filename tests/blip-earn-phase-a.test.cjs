@@ -78,7 +78,12 @@ test("Responsive member and staff pages exist with working navigation links",()=
  assert.match(earn,/id="beClaimForm"/);
  assert.match(earn,/@media\(max-width:690px\)/);
  assert.match(admin,/@media\(max-width:710px\)/);
- assert.match(read("assets/js/blipmood-unified-menu.mjs"),/Blip Earn","\/blip-earn\.html"/);
+  const accountSettings=read("settings.html").match(/<section id="account"[\s\S]*?<\/section>/)?.[0] || "";
+  assert.match(accountSettings,/Rewards &amp; referrals/);
+  assert.match(accountSettings,/href="blip-earn\.html"/);
+  const navigation=read("assets/js/blipmood-unified-menu.mjs");
+  assert.match(navigation,/const PRIMARY_LINKS = \[/);
+  assert.doesNotMatch(navigation,/Blip Earn/); // Rewards stay reachable from Account, not a sixth primary destination.
  assert.match(read("super/professional-panel.html"),/href="referrals\.html"/);
  assert.match(earn,/src="assets\/js\/blip-earn-dashboard\.mjs"/);
  assert.match(admin,/src="\.\.\/assets\/js\/blip-earn-admin\.mjs"/);
