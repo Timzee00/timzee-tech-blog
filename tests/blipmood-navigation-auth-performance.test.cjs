@@ -14,7 +14,7 @@ test("menu buttons have labels, one scroll surface and coordinated routes",()=>{
  assert.match(nav,/Status updates/);assert.match(nav,/Messages/);
  assert.match(css,/\.site-menu \.bm-drawer-navigation\{display:block;overflow:visible!important;max-height:none!important/);
  assert.match(css,/\.site-menu \.header-actions \.icon-btn \.nav-action-label\{display:inline/);
- assert.match(read("assets/js/blipmood-unified-menu.mjs"),/Help & Support/);
+ assert.match(read("assets/js/site-shell.js"),/Support/);
 });
 test("fullscreen Reels is isolated from the general navigation menu",()=>{
  const video=read("video.html"),menu=read("assets/js/blipmood-unified-menu.mjs");

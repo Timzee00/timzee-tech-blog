@@ -533,6 +533,8 @@ async function boot() {
     }
     const toolbar = document.querySelector(".fyp-toolbar");
     if (toolbar) toolbar.hidden = true;
+    const heroActions = document.querySelector(".fyp-hero-actions");
+    if (heroActions) heroActions.hidden = true;
     return;
   }
   state.preferences = mergePreferences(await loadUserPreferences(state.user));
