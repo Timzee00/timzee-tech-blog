@@ -253,3 +253,10 @@
  .profile-page .profile-actions .btn{font-size:.79rem;padding:8px 12px}
  .profile-page .profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+
+/* Private account navigation is shown only on the member's own profile. */
+.profile-private-links{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:0 auto 16px;max-width:1100px}
+.profile-private-links[hidden],.profile-private-links a[hidden]{display:none!important}
+.profile-private-links a{font-size:.85rem;font-weight:700;color:var(--color-text-muted);padding:8px 12px;border:1px solid var(--color-border);border-radius:999px;text-decoration:none}
+.profile-private-links a:hover,.profile-private-links a:focus-visible{color:var(--color-text);border-color:var(--color-primary)}

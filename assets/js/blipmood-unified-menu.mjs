@@ -33,7 +33,7 @@ function install() {
   const rail = document.createElement("aside");
   rail.id = "bmUnifiedRail"; rail.className = "bm-unified-rail";
   rail.innerHTML =
-    '<a class="bm-rail-brand" href="/fyp.html" aria-label="Blipmood Home"><img data-bm-logo="wordmark" src="https://d2ol7oe51mr4n9.cloudfront.net/user_3JR5g6OD2PPsWciJ9XxM8Ue05wO/fc802f03-1c6f-4c85-ab4c-a31f4a6b2981.png" width="190" height="63" alt="" decoding="async"></a>' +
+    '<a class="bm-rail-brand" href="/fyp.html" aria-label="Blipmood Home"><img data-bm-logo="wordmark" src="/assets/brand/blipmood-wordmark-dark.png" width="190" height="63" alt="" decoding="async"></a>' +
     '<nav aria-label="Primary navigation">' + makeLinks() + '</nav>' +
     '<div class="bm-rail-bottom"><span>One community. Many ways to connect.</span></div>';
   document.body.prepend(rail); document.body.classList.add("bm-has-unified-rail");
