@@ -9,6 +9,7 @@ import { injectSocialDefaults } from "./inject-social-meta.mjs";
 import { previewIndexingHeaders } from "./preview-indexing.mjs";
 import {downloadBrandAssets,useLocalBrandAssetUrls} from "./brand-assets.mjs";
 import {createPwaIcons,createResponsiveEmblemAssets} from "./build-pwa-icons.mjs";
+import { resolveRuntimeConfig, renderRuntimeConfig } from "./runtime-config.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const output = resolve(root, "dist");
@@ -25,6 +26,14 @@ for (const entry of await readdir(root)) {
 for (const directory of ["assets", "admin", "author", "moderator", "super"]) {
   await cp(resolve(root, directory), resolve(output, directory), { recursive: true });
 }
+
+// Generate the browser-safe backend configuration for this deploy context.
+// Deploy previews must have their own Supabase project; otherwise the build fails.
+const runtimeConfig = resolveRuntimeConfig(process.env);
+await writeFile(
+  resolve(output, "assets/js/runtime-config.js"),
+  renderRuntimeConfig(runtimeConfig)
+);
 await mkdir(resolve(output, "assets/vendor"), { recursive: true });
 // DOMPurify's distributed module is unminified. Ship an optimized ESM
 // build while preserving the separate license and its exported API.

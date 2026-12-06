@@ -25,7 +25,20 @@ function mountExtraSettings(){
   <label class="toggle-row"><span><strong>Message digest</strong><small>A grouped summary of unread messages instead of one email per chat.</small></span><input type="checkbox" data-email-notification="message_digest"></label>
   <label class="toggle-row"><span><strong>Mention digest</strong><small>Grouped mentions and discussion replies.</small></span><input type="checkbox" data-email-notification="mention_digest"></label>
   <label class="toggle-row"><span><strong>Marketplace updates</strong><small>Updates related to your marketplace activity, when available.</small></span><input type="checkbox" data-email-notification="marketplace_alerts"></label>
-  <label class="toggle-row"><span><strong>Community digest</strong><small>Occasional updates from communities you follow, when available.</small></span><input type="checkbox" data-email-notification="community_digest"></label><label class="toggle-row"><span><strong>Reminder after a long absence</strong><small>Opt in to one email after 30 days without a visit. You can turn it off anytime.</small></span><input type="checkbox" data-email-notification="inactivity_reminders"></label>
+  <label class="toggle-row"><span><strong>Community digest</strong><small>Occasional updates from communities you follow, when available.</small></span><input type="checkbox" data-email-notification="community_digest"></label>
+  <label class="toggle-row"><span><strong>Seasonal greetings</strong><small>Receive occasional platform greetings by email. You can unsubscribe at any time.</small></span><input type="checkbox" data-email-notification="seasonal_greetings"></label>
+  <label class="toggle-row"><span><strong>Birthday wishes from Blip</strong><small>Allow Blip to write and send a personal birthday greeting automatically. This is optional.</small></span><input type="checkbox" data-email-notification="birthday_greetings"></label>
+  <label class="toggle-row"><span><strong>Reminder after a long absence</strong><small>Opt in to one email after 30 days without a visit. You can turn it off anytime.</small></span><input type="checkbox" data-email-notification="inactivity_reminders"></label>
+  </div>
+  <div class="settings-stack" style="margin-top:16px">
+    <div class="settings-card-head"><div><span class="settings-kicker">Private birthday date</span><h3>When is your birthday?</h3></div></div>
+    <p class="settings-help">We store only the month and day, not your birth year. It is private, never shown on your public profile, and used only for the birthday greeting you enabled above. Delivery is scheduled by the platform's UTC date.</p>
+    <div class="settings-grid two">
+      <label for="birthdayMonth">Month<select id="birthdayMonth"><option value="">Choose month</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label>
+      <label for="birthdayDay">Day<select id="birthdayDay"><option value="">Choose day</option>${Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join("")}</select></label>
+    </div>
+    <div class="inline-actions"><button type="button" class="btn ghost sm" id="saveBirthdaySettings">Save birthday date</button><button type="button" class="btn ghost sm" id="clearBirthdaySettings">Remove birthday date</button></div>
+    <p class="settings-section-status" id="birthdaySettingsStatus" role="status" aria-live="polite"></p>
   </div>`;
   const visitors=document.createElement("section");visitors.id="profile-visitor-privacy";
   visitors.className="settings-card card";
@@ -94,16 +107,50 @@ function mountExtraSettings(){
   });
 }
 
-const EMAIL_OPTION_KEYS=["message_digest","mention_digest","marketplace_alerts","community_digest","inactivity_reminders","identity_updates"];
+const EMAIL_OPTION_KEYS=["message_digest","mention_digest","marketplace_alerts","community_digest","seasonal_greetings","birthday_greetings","inactivity_reminders","identity_updates"];
 async function loadEmailPreferences(){
   const result=await supabase.from("email_notification_preferences")
-    .select("message_digest,mention_digest,marketplace_alerts,community_digest,inactivity_reminders,identity_updates")
+    .select("message_digest,mention_digest,marketplace_alerts,community_digest,seasonal_greetings,birthday_greetings,inactivity_reminders,identity_updates")
     .eq("user_id",state.user.id).maybeSingle();
   if(result.error)throw result.error;
   state.emailPreferences=Object.fromEntries(EMAIL_OPTION_KEYS.map(key=>[key,key==="identity_updates"?result.data?.identity_updates!==false:result.data?.[key]===true]));
   document.querySelectorAll("[data-email-notification]").forEach(input=>{
     input.checked=state.emailPreferences[input.dataset.emailNotification]===true;
   });
+  await loadBirthdayDate();
+}
+async function loadBirthdayDate(){
+  const result=await supabase.rpc("get_my_birthday");
+  if(result.error)throw result.error;
+  const row=Array.isArray(result.data)?result.data[0]:null;
+  $("birthdayMonth").value=row?.birth_month?String(row.birth_month):"";
+  $("birthdayDay").value=row?.birth_day?String(row.birth_day):"";
+}
+async function saveBirthdayDate({clear=false}={}){
+  const notice=$("birthdaySettingsStatus");
+  if(!state.user?.id)return;
+  if(!clear&&!state.emailPreferences?.birthday_greetings){
+    if(notice)notice.textContent="Turn on Birthday wishes from Blip in Email preferences before saving a date.";
+    return;
+  }
+  const month=clear?null:Number($("birthdayMonth").value);
+  const day=clear?null:Number($("birthdayDay").value);
+  if(!clear&&(!Number.isInteger(month)||!Number.isInteger(day))){
+    if(notice)notice.textContent="Choose both a birthday month and day.";
+    return;
+  }
+  const button=$(clear?"clearBirthdaySettings":"saveBirthdaySettings");
+  if(button)button.disabled=true;
+  if(notice)notice.textContent=clear?"Removing your birthday date…":"Saving your private birthday date…";
+  try{
+    const result=await supabase.rpc("set_my_birthday",{p_month:month,p_day:day});
+    if(result.error)throw result.error;
+    if(clear){$("birthdayMonth").value="";$("birthdayDay").value="";}
+    if(notice)notice.textContent=clear?"Your birthday date has been removed.":"Your birthday date is saved privately.";
+  }catch(error){
+    if(notice)notice.textContent=error?.message||"Could not save your birthday date.";
+    reportAppError(error,"Birthday preference save failed");
+  }finally{if(button)button.disabled=false;}
 }
 async function saveEmailPreferences(){
   if(!state.user?.id || !state.emailPreferences)return;
@@ -119,6 +166,10 @@ async function saveEmailPreferences(){
       },{onConflict:"user_id"});
       if(result.error)throw result.error;
     } while(state.emailDirty);
+    if(!state.emailPreferences.birthday_greetings){
+      $("birthdayMonth").value="";
+      $("birthdayDay").value="";
+    }
     setStatus("Email preferences saved","success");
   }catch(error){
     setStatus("Could not save email choices. Change a setting to retry.","error");
@@ -193,6 +244,8 @@ function wireControls(){
     state.emailPreferences[input.dataset.emailNotification]=input.checked;
     void saveEmailPreferences();
   }));
+  $("saveBirthdaySettings")?.addEventListener("click",()=>void saveBirthdayDate());
+  $("clearBirthdaySettings")?.addEventListener("click",()=>void saveBirthdayDate({clear:true}));
   document.querySelectorAll("[data-profile-setting]").forEach(input=>input.addEventListener("change",scheduleSave));
   wireRecommendationReset();
   $("clearLocalDataBtn")?.addEventListener("click",()=>{const cleared=clearLocalPreferences(state.user.id);setStatus(cleared?"This device’s preference cache was cleared. Your saved account settings remain unchanged; reload to sync them again.":"Unable to clear this device’s preference cache.",cleared?"success":"error");});

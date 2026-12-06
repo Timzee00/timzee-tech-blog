@@ -7,6 +7,7 @@ import {deliveryMediaUrl} from "./media-delivery.mjs";
 import {renderCommunityMarkdown,insertCommunityFormatting} from "./community-markdown.mjs";
 import {verifiedName,verifiedAvatar,verifiedCommentClass,loadVerifiedIdentityMap} from "./verified-identity.mjs";
 import {communityRankCursor,appendUniqueCommunityRows,isCommunitySnapshotStale} from "./community-feed-pagination.mjs";
+import {fetchAllKeysetRows} from "./data/keyset-pages.mjs";
 import "./nav.js";
 import {getPendingShare,deletePendingShare,formatShareText,sharedUrl} from "./share-target-store.mjs";
 let incomingShareDraftId=null;
@@ -97,11 +98,18 @@ function authPanel(){
 async function loadMemberships(){
  state.joined.clear();state.memberRoles.clear();
  if(!state.user)return;
- const {data,error}=await supabase.from("community_members")
-   .select("community_id,role").eq("user_id",state.user.id)
-   .order("joined_at",{ascending:false}).limit(200);
- if(error){console.warn("Community memberships unavailable",error.message);return;}
- for(const item of data||[]){state.joined.add(item.community_id);state.memberRoles.set(item.community_id,item.role);}
+ try{
+  const rows=await fetchAllKeysetRows(({cursor,limit})=>{
+   let query=supabase.from("community_members")
+    .select("community_id,role").eq("user_id",state.user.id)
+    .order("community_id",{ascending:false});
+   if(cursor)query=query.lt("community_id",cursor);
+   return query.limit(limit);
+  },{cursorForRow:item=>item.community_id});
+  for(const item of rows){state.joined.add(item.community_id);state.memberRoles.set(item.community_id,item.role);}
+ }catch(error){
+  console.warn("Community memberships unavailable",error.message);
+ }
 }
 function renderCategories(){
  $("forumCategories").innerHTML=categories.map(name=>

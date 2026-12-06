@@ -10,6 +10,7 @@ import { voicePlayerHtml,setupChatVoicePlayers } from "./chat-voice-player.mjs";
 import { bindSearch } from "./search-input.js";
 import { fetchMessagePage } from "./chat-history.mjs";
 import { loadLatestThreadPreviews } from "./chat-previews.mjs";
+import { fetchAllKeysetRows } from "./data/keyset-pages.mjs";
 import { supabase, getCurrentUserWithRole, getDisplayName } from "./supabase.js";
 import { uploadMedia } from "./media.js";
 import { getChatMediaPath } from "./chat-media-path.mjs";
@@ -216,31 +217,50 @@ async function loadAllChatData({deferPreviews=false}={}) {
   const userId=state.user.id;
   // Independent requests can run together; prior startup waited for each
   // network round-trip before beginning the next one.
-  const [saved,fr,gr,history]=await Promise.all([
-    supabase.from("chat_personal_views")
-      .select("thread_id,archived,muted,cleared_before,updated_at").eq("user_id",userId),
-    supabase.from("friendships").select("*")
-      .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`),
-    supabase.from("chat_members")
-      .select("thread_id,tags,is_muted,is_pinned,chat_threads(id,name,is_group,created_by,created_at,avatar_url,description,settings,updated_at)")
-      .eq("user_id",userId),
-    supabase.from("direct_messages")
-      .select("sender_id,recipient_id,created_at")
-      .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
-      .not("recipient_id","is",null)
-      .order("created_at",{ascending:false}).limit(250)
+  // These relationship tables can exceed PostgREST's configured max_rows.
+  // Read them in stable primary-key pages so the inbox does not silently lose
+  // older friendships, group memberships or personal chat preferences.
+  const [savedRows,friendshipRows,groupRows,directPartnerRows]=await Promise.all([
+    fetchAllKeysetRows(({cursor,limit})=>{
+      let query=supabase.from("chat_personal_views")
+        .select("thread_id,archived,muted,cleared_before,updated_at")
+        .eq("user_id",userId)
+        .order("thread_id",{ascending:false});
+      if(cursor)query=query.lt("thread_id",cursor);
+      return query.limit(limit);
+    },{cursorForRow:row=>row.thread_id}),
+    fetchAllKeysetRows(({cursor,limit})=>{
+      let query=supabase.from("friendships").select("*")
+        .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
+        .order("id",{ascending:false});
+      if(cursor)query=query.lt("id",cursor);
+      return query.limit(limit);
+    },{cursorForRow:row=>row.id}),
+    fetchAllKeysetRows(({cursor,limit})=>{
+      let query=supabase.from("chat_members")
+        .select("id,thread_id,tags,is_muted,is_pinned,chat_threads(id,name,is_group,created_by,created_at,avatar_url,description,settings,updated_at)")
+        .eq("user_id",userId)
+        .order("id",{ascending:false});
+      if(cursor)query=query.lt("id",cursor);
+      return query.limit(limit);
+    },{cursorForRow:row=>row.id}),
+    // The RLS-invoker RPC returns only peer IDs in stable UUID keyset pages.
+    // This replaces the old latest-250-message sample and bounds each response.
+    fetchAllKeysetRows(({cursor,limit})=>
+      supabase.rpc("get_my_direct_message_partners",{p_before:cursor,p_limit:limit}),
+      {cursorForRow:row=>row.partner_id}
+    )
   ]);
-  for(const response of [saved,fr,gr,history])if(response.error)throw response.error;
   if(generation!==state.chatListGeneration)return;
-  state.personalViews=new Map((saved.data||[]).map(view=>[view.thread_id,view]));
-  state.friendships=fr.data||[];
+  state.personalViews=new Map(savedRows.map(view=>[view.thread_id,view]));
+  state.friendships=friendshipRows;
   state.requests=state.friendships.filter(r=>r.status==='pending'&&r.addressee_id===userId);
   state.sentRequests=state.friendships.filter(r=>r.status==='pending'&&r.requester_id===userId);
   state.friends=state.friendships.filter(r=>r.status==='accepted')
     .map(r=>r.requester_id===userId?r.addressee_id:r.requester_id);
   state.blocked=state.friendships.filter(r=>r.status==='blocked'&&r.blocked_by===userId)
     .map(r=>r.requester_id===userId?r.addressee_id:r.requester_id);
-  state.groups=(gr.data||[]).map(r=>({
+  state.groups=groupRows.map(r=>({
     ...(r.chat_threads||{}),member_tags:r.tags||[],
     is_muted:r.is_muted,is_pinned:r.is_pinned
   })).filter(g=>g.id&&g.is_group);
@@ -250,7 +270,7 @@ async function loadAllChatData({deferPreviews=false}={}) {
     .filter(id=>id.includes("_"))
     .map(id=>id.split("_").find(part=>part!==userId));
   state.directPartners=[...new Set([
-    ...(history.data||[]).map(m=>m.sender_id===userId?m.recipient_id:m.sender_id),
+    ...directPartnerRows.map(row=>row.partner_id),
     ...savedPartners
   ])].filter(id=>id&&id!==userId&&!blockedPairs.has(id));
 

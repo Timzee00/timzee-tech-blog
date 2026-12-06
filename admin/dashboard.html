@@ -33,23 +33,48 @@
     </div>
 
     <main id="adminApp" class="container admin-panel">
-      <nav class="admin-nav">
-        <button class="active" data-tab="compose">Compose</button>
-        <button data-tab="posts">Manage Posts</button>
-        <button data-tab="comments">Moderate Comments</button>
-        <button data-tab="announcements">Announcements</button>
-        <button type="button" data-tab="launches">🚀 Feature Launches</button>
-        <button data-tab="faq">FAQ</button>
-        <button data-tab="curator">🤖 Curator Bot</button>
-        <button data-tab="users">Users</button>
-        <button data-tab="verification">Verification reviews</button>
-        <button type="button" data-tab="operations">Operations Brain</button>
-        <a href="restrictions.html" class="btn ghost">Account restrictions</a>
-        <button data-tab="authors">Authors</button>
-        <button data-tab="themes">Themes</button>
-        <button data-tab="ads">Ads</button>
-        <button data-tab="requests">Requests</button>
-        <button data-tab="profile">My Profile</button>
+      <nav class="admin-nav" aria-label="Admin workspace sections">
+        <details class="admin-nav-group" open>
+          <summary>Content</summary>
+          <div class="admin-nav-group-items">
+            <button class="active" data-tab="compose">Compose</button>
+            <button data-tab="posts">Manage Posts</button>
+            <button data-tab="comments">Moderate Comments</button>
+            <button data-tab="announcements">Announcements</button>
+            <button data-tab="faq">FAQ</button>
+            <button data-tab="authors">Authors</button>
+          </div>
+        </details>
+        <details class="admin-nav-group">
+          <summary>People &amp; safety</summary>
+          <div class="admin-nav-group-items">
+            <button data-tab="users">Users</button>
+            <button data-tab="verification">Verification reviews</button>
+            <a href="restrictions.html" class="btn ghost">Account restrictions</a>
+          </div>
+        </details>
+        <details class="admin-nav-group">
+          <summary>Platform tools</summary>
+          <div class="admin-nav-group-items">
+            <button data-tab="curator">🤖 Curator Bot</button>
+            <button type="button" data-tab="launches">🚀 Feature Launches</button>
+            <button type="button" data-tab="operations">Operations Brain</button>
+          </div>
+        </details>
+        <details class="admin-nav-group">
+          <summary>Appearance &amp; revenue</summary>
+          <div class="admin-nav-group-items">
+            <button data-tab="themes">Themes</button>
+            <button data-tab="ads">Ads</button>
+          </div>
+        </details>
+        <details class="admin-nav-group">
+          <summary>Admin account</summary>
+          <div class="admin-nav-group-items">
+            <button data-tab="requests">Requests</button>
+            <button data-tab="profile">My Profile</button>
+          </div>
+        </details>
       </nav>
 
       <section class="admin-card" data-panel="compose">

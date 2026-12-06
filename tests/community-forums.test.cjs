@@ -5,6 +5,16 @@ const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
+test('joined community lists keyset-page every membership instead of truncating at 200',()=>{
+ const client=read('assets/js/community-forum.mjs');
+ assert.match(client,/import \{fetchAllKeysetRows\} from "\.\/data\/keyset-pages\.mjs"/);
+ assert.match(client,/fetchAllKeysetRows\(\(\{cursor,limit\}\)=>\{[\s\S]*?supabase\.from\("community_members"\)[\s\S]*?\.order\("community_id",\{ascending:false\}\)[\s\S]*?\.lt\("community_id",cursor\)/);
+ assert.match(client,/cursorForRow:item=>item\.community_id/);
+ const start=client.indexOf("async function loadMemberships()");
+ const end=client.indexOf("function renderCategories()",start);
+ assert.ok(start>=0&&end>start,"membership loader must remain a distinct module boundary");
+ assert.doesNotMatch(client.slice(start,end),/\.limit\(200\)/);
+});
 test('community forum is a dedicated accessible page, not the old chat-only script',()=>{
  const page=read('discussion.html');
  assert.match(page,/<main\b[^>]*id="main-content"/);

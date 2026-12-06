@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Member Greetings | Blipmood Super Admin</title>
+<link rel="stylesheet" href="../assets/css/admin.css">
+<script defer src="../assets/js/theme-init.js"></script>
+<style>
+.greetings-wrap{max-width:980px;margin:auto;padding:clamp(14px,4vw,32px)}
+.greetings-wrap *{box-sizing:border-box}
+.greetings-back{display:inline-flex;min-height:44px;align-items:center;font-weight:700}
+.greetings-title{font-size:clamp(1.8rem,5vw,2.5rem);margin:8px 0;line-height:1.15}
+.greetings-copy{color:var(--color-text-muted);max-width:760px}
+.greetings-card{margin:18px 0;padding:clamp(16px,3vw,24px);border:1px solid var(--color-border);border-radius:16px;background:var(--color-surface)}
+.greetings-card h2{margin:0 0 8px;font-size:1.25rem}
+.greetings-card p{color:var(--color-text-muted)}
+.greetings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px;margin:16px 0}
+.greetings-metric{padding:14px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface-muted)}
+.greetings-metric span{display:block;color:var(--color-text-muted);font-size:.85rem}
+.greetings-metric strong{display:block;font-size:1.65rem;margin-top:6px;font-variant-numeric:tabular-nums}
+.greetings-controls{display:grid;gap:12px;margin-top:16px}
+.greetings-toggle{display:flex;align-items:flex-start;gap:12px;padding:13px;border:1px solid var(--color-border);border-radius:11px}
+.greetings-toggle input{width:20px;height:20px;margin-top:3px;flex:0 0 auto}
+.greetings-toggle span{display:grid;gap:3px}
+.greetings-toggle small{color:var(--color-text-muted)}
+.greetings-form{display:grid;gap:12px;margin-top:16px}
+.greetings-form label{display:grid;gap:6px;font-weight:700}
+.greetings-form input,.greetings-form textarea{width:100%;max-width:100%;padding:12px;border:1px solid var(--color-border-strong);border-radius:9px;background:var(--color-surface);color:var(--color-text);font:inherit}
+.greetings-form textarea{min-height:150px;resize:vertical}
+.greetings-status{min-height:24px;padding:9px 11px;border-radius:9px;background:var(--color-surface-muted);overflow-wrap:anywhere}
+.greetings-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.greetings-actions button{min-height:44px}
+.greetings-note{font-size:.88rem}
+.greetings-danger{border-left:4px solid var(--color-warning,var(--color-secondary));padding-left:12px}
+.greetings-hidden{display:none!important}
+@media(max-width:560px){.greetings-actions{display:grid}.greetings-actions button{width:100%}}
+</style>
+</head>
+<body class="admin-shell">
+<main class="greetings-wrap">
+<a class="greetings-back" href="professional-panel.html">← Back to Super Admin</a>
+<header>
+  <small class="greetings-copy">Super Admin · Communications</small>
+  <h1 class="greetings-title">Member Greetings</h1>
+  <p class="greetings-copy">Manage seasonal greetings and Blip's automatic birthday wishes. Seasonal emails go only to members who turned that category on. Birthday wishes are written by Blip for members who shared a birthday date and enabled birthday emails.</p>
+</header>
+
+<section class="greetings-card" aria-labelledby="statusTitle">
+  <h2 id="statusTitle">At a glance</h2>
+  <p>These are live permission counts and configuration checks. Refreshing this page never sends or queues an email.</p>
+  <div class="greetings-grid">
+    <div class="greetings-metric"><span>Seasonal opt-ins</span><strong id="seasonalCount">—</strong></div>
+    <div class="greetings-metric"><span>Birthday matches today (UTC)</span><strong id="birthdayCount">—</strong></div>
+    <div class="greetings-metric"><span>Shared worker cap / 24h</span><strong id="dailyCapacity">—</strong></div>
+    <div class="greetings-metric"><span>Seasonal delivery gate</span><strong id="seasonalGate">—</strong></div>
+    <div class="greetings-metric"><span>Birthday AI readiness</span><strong id="birthdayGate">—</strong></div>
+  </div>
+  <p class="greetings-status" id="status" role="status" aria-live="polite">Loading greeting settings…</p>
+  <div class="greetings-actions">
+    <button type="button" class="btn ghost" id="refreshStatus">Refresh status</button>
+    <a class="btn ghost" href="../settings.html#email">Preview member email settings</a>
+  </div>
+</section>
+
+<section class="greetings-card" aria-labelledby="automationTitle">
+  <h2 id="automationTitle">Automatic birthday wishes</h2>
+  <p>When enabled, the scheduled worker checks birthdays once per day, asks Blip to write a short greeting, and sends it automatically. No person needs to approve each birthday message. The member can switch it off at any time.</p>
+  <div class="greetings-controls">
+    <label class="greetings-toggle"><input type="checkbox" id="birthdayDelivery" disabled><span><strong>Allow birthday greeting automation</strong><small>This is a database-side switch. Delivery also requires the global email switch, the birthday scheduler switch, the Blip AI switch and the Groq server key.</small></span></label>
+  </div>
+  <p class="greetings-note">Blip does not receive the member's full date of birth. Only month and day are stored in a private database table. The platform currently schedules by UTC date; queued birthday messages have a seven-day delivery grace window because of the existing daily send cap.</p>
+</section>
+
+<section class="greetings-card" aria-labelledby="seasonalTitle">
+  <h2 id="seasonalTitle">Seasonal greetings</h2>
+  <p>Write one message for a holiday, new year or platform milestone. The system previews the opt-in audience and queues one email per eligible member. It does not email every registered address.</p>
+  <div class="greetings-controls">
+    <label class="greetings-toggle"><input type="checkbox" id="seasonalDelivery" disabled><span><strong>Allow seasonal greeting campaigns</strong><small>This is a database-side switch. The global email delivery switch must also be enabled.</small></span></label>
+  </div>
+  <form class="greetings-form" id="seasonalForm">
+    <label for="seasonalSubject">Email subject<input id="seasonalSubject" maxlength="120" minlength="3" required placeholder="Warm wishes from Blipmood"></label>
+    <label for="seasonalMessage">Your greeting<textarea id="seasonalMessage" maxlength="3000" minlength="10" required placeholder="Write a warm message for the members who chose to receive seasonal greetings…"></textarea></label>
+    <p class="greetings-note">You are responsible for the message content. Do not include sensitive personal information. An unsubscribe link is added to each email automatically.</p>
+    <div class="greetings-actions">
+      <button type="button" class="btn ghost" id="previewAudience">Refresh eligible audience</button>
+      <button type="submit" class="btn" id="queueCampaign" disabled>Queue greeting campaign</button>
+    </div>
+  </form>
+  <p class="greetings-status" id="campaignStatus" role="status" aria-live="polite">No campaign has been queued.</p>
+</section>
+
+<section class="greetings-card greetings-danger" aria-labelledby="safetyTitle">
+  <h2 id="safetyTitle">Sending and safety</h2>
+  <p>Blipmood's email worker is deliberately conservative: it uses a rolling daily cap and sends one queued job per scheduled run. A large campaign may take time to complete. Only one seasonal campaign can be queued in a 24-hour window, and unsent seasonal messages expire after 30 days. Unsubscribes and suppression records are checked again immediately before a message is sent.</p>
+  <p class="greetings-note">This dashboard does not switch on Netlify environment variables or deploy the site. Keep all environment gates off until the staging migration, test recipient, provider quota and unsubscribe path have been verified.</p>
+</section>
+</main>
+<script type="module">
+import {getSession} from "../assets/js/supabase.js";
+
+const $=id=>document.getElementById(id);
+let greetingState=null;
+const labels={on:"On",off:"Off"};
+async function request(path,options={}){
+  const session=await getSession();
+  if(!session?.access_token)throw Error("Sign in with your super-admin account.");
+  let response;
+  try{
+    response=await fetch("/.netlify/functions/email-operations"+path,{
+      ...options,cache:"no-store",
+      headers:{"accept":"application/json",Authorization:"Bearer "+session.access_token,...options.headers}
+    });
+  }catch{throw Error("Could not reach the greeting service. Check your connection.");}
+  const data=await response.json().catch(()=>null);
+  if(response.status===401||response.status===403)throw Error("Sign in again with your super-admin account.");
+  if(!response.ok)throw Error(data?.error||"Greeting service unavailable (HTTP "+response.status+").");
+  if(!data)throw Error("The greeting service returned an unreadable response.");
+  return data;
+}
+function enabled(value){return value===true;}
+function render(){
+  if(!greetingState)return;
+  const db=greetingState.database||{},env=greetingState.environment||{};
+  $("seasonalCount").textContent=Number(greetingState.seasonal_eligible||0).toLocaleString();
+  $("birthdayCount").textContent=Number(greetingState.birthday_eligible||0).toLocaleString();
+  $("dailyCapacity").textContent=Number(env.worker_daily_cap||50).toLocaleString();
+  $("seasonalGate").textContent=enabled(db.seasonal_enabled)?"On":"Off";
+  $("birthdayGate").textContent=greetingState.birthday_ready?"Ready":"Off / incomplete";
+  $("seasonalDelivery").checked=enabled(db.seasonal_enabled);
+  $("birthdayDelivery").checked=enabled(db.birthday_enabled);
+  const gates=[
+    "Email delivery "+(env.delivery_enabled?"on":"off"),
+    "Seasonal database gate "+(db.seasonal_enabled?"on":"off"),
+    "Birthday database gate "+(db.birthday_enabled?"on":"off"),
+    "Birthday scheduler "+(env.birthday_enabled?"on":"off"),
+    "Birthday AI "+(env.birthday_ai_enabled?"on":"off"),
+    "Groq key "+(env.groq_configured?"present":"missing"),
+    "Unsubscribe signing "+(env.unsubscribe_secret_configured?"ready":"not ready"),
+    "Shared worker cap "+Number(env.worker_daily_cap||50)+" emails per rolling 24h"
+  ];
+  $("status").textContent=gates.join(" · ");
+  const canQueue=env.delivery_enabled&&env.unsubscribe_secret_configured&&db.seasonal_enabled;
+  $("queueCampaign").disabled=!canQueue;
+  $("seasonalDelivery").disabled=(!env.delivery_enabled||!env.unsubscribe_secret_configured)&&!db.seasonal_enabled;
+  const birthdayCanEnable=env.delivery_enabled&&env.birthday_enabled&&env.birthday_ai_enabled&&env.groq_configured&&env.unsubscribe_secret_configured;
+  $("birthdayDelivery").disabled=!birthdayCanEnable&&!db.birthday_enabled;
+  if(!env.delivery_enabled){
+    $("campaignStatus").textContent="Email delivery is paused. No campaign can be queued.";
+  }
+}
+async function refresh(){
+  $("status").textContent="Checking consent counts and delivery gates…";
+  $("refreshStatus").disabled=true;
+  try{
+    greetingState=await request("?greetingStatus=1");
+    render();
+  }catch(error){$("status").textContent=error.message||"Could not load greeting status.";}
+  finally{$("refreshStatus").disabled=false;}
+}
+async function saveGates(){
+  const seasonal=$("seasonalDelivery"),birthday=$("birthdayDelivery"),saveButtons=[$("seasonalDelivery"),$("birthdayDelivery")];
+  saveButtons.forEach(el=>el.disabled=true);
+  $("status").textContent="Saving greeting delivery controls…";
+  try{
+    const data=await request("",{
+      method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({
+        action:"set_greeting_delivery",
+        seasonal_enabled:seasonal.checked,
+        birthday_enabled:birthday.checked
+      })
+    });
+    if(!data.updated)throw Error("The greeting controls were not saved.");
+    await refresh();
+    $("status").textContent+=" · Database controls saved.";
+  }catch(error){$("status").textContent=error.message||"Could not save greeting controls.";}
+  finally{render();}
+}
+async function previewAudience(){
+  $("campaignStatus").textContent="Refreshing the opt-in audience…";
+  $("previewAudience").disabled=true;
+  try{
+    greetingState=await request("?greetingStatus=1");
+    render();
+    $("campaignStatus").textContent=Number(greetingState.seasonal_eligible||0).toLocaleString()+
+      " members have enabled seasonal greetings. Previewing does not send or queue email.";
+  }catch(error){$("campaignStatus").textContent=error.message||"Audience preview failed.";}
+  finally{$("previewAudience").disabled=false;}
+}
+$("refreshStatus").addEventListener("click",()=>void refresh());
+$("seasonalDelivery").addEventListener("change",()=>void saveGates());
+$("birthdayDelivery").addEventListener("change",()=>void saveGates());
+$("previewAudience").addEventListener("click",()=>void previewAudience());
+$("seasonalForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!greetingState?.environment?.delivery_enabled||!greetingState?.database?.seasonal_enabled){
+    $("campaignStatus").textContent="Seasonal greeting delivery is not enabled. No campaign was queued.";return;
+  }
+  const count=Number(greetingState.seasonal_eligible||0);
+  if(count<1){$("campaignStatus").textContent="No members have opted into seasonal greetings. No campaign was queued.";return;}
+  const subject=$("seasonalSubject").value.trim(),message=$("seasonalMessage").value.trim();
+  if(subject.length<3||subject.length>120||message.length<10||message.length>3000){
+    $("campaignStatus").textContent="Check the subject and message length.";return;
+  }
+  if(!window.confirm("Queue this greeting for "+count+" members who opted in? Unsubscribed, unconfirmed and suppressed addresses will not be included."))return;
+  $("queueCampaign").disabled=true;
+  $("campaignStatus").textContent="Queueing the approved audience…";
+  try{
+    const result=await request("",{
+      method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({action:"queue_seasonal_greeting",subject,message})
+    });
+    $("campaignStatus").textContent="Queued "+Number(result.queued||0).toLocaleString()+
+      " seasonal greeting emails. They will be paced by the existing delivery cap. No non-opted-in members were included.";
+    $("seasonalSubject").value="";$("seasonalMessage").value="";
+    await refresh();
+  }catch(error){$("campaignStatus").textContent=error.message||"Campaign could not be queued.";}
+  finally{render();}
+});
+void refresh();
+</script>
+</body>
+</html>

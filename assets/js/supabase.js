@@ -4,11 +4,23 @@ import { getAuthRedirectOrigin, makeAuthRedirect } from "./auth-redirects.mjs";
 import "./app-hardening.js";
 import "./site-shell.js";
 import "./privacy-consent.js";
+import {
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  SITE_URL,
+  BACKEND_CONFIGURED,
+  RUNTIME_ENVIRONMENT
+} from "./runtime-config.js";
 
-const SUPABASE_URL = "https://duvbcwwprkzzyzikmcol.supabase.co";
-// Publishable key: safe for browser clients. Never put the service/secret key here.
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_otXKj1pYtPToX6Dp4oq19g_Aid-WkkC";
-export const SITE_URL = "https://blipmood.netlify.app";
+// The source module intentionally has no production fallback. scripts/build-site.mjs
+// generates the correct public config for each deployment context.
+if (!BACKEND_CONFIGURED && typeof console !== "undefined") {
+  console.warn("Blipmood backend is not configured for this local build. Set staging runtime variables to enable backend features.");
+}
+if (RUNTIME_ENVIRONMENT === "staging" && typeof window !== "undefined" &&
+    window.location.hostname === "blipmood.netlify.app") {
+  throw new Error("Staging configuration cannot run on the production site origin.");
+}
 
 const PROFILE_PUBLIC_COLUMNS = [
   "id", "display_name", "username", "avatar_url", "cover_url", "bio", "headline",
