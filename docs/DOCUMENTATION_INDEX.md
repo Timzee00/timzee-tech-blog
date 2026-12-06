@@ -11,6 +11,7 @@ Use this index for current instructions. The legacy reports under `docs/archive/
 | [Contributing](../CONTRIBUTING.md) | Code, security, testing and review |
 | [Agent instructions](../AGENTS.md) | Repository-specific constraints |
 | [Production readiness](../PRODUCTION_READINESS.md) | Release gates and operational blockers |
+| [Environment setup](ENVIRONMENT_SETUP.md) | Local, staging and production separation |
 | [Design](../DESIGN.md) and [UX contract](../UX-CONTRACT.md) | Shared visual and interaction rules |
 
 ## Current technical references

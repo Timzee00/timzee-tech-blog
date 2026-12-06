@@ -75,6 +75,8 @@ These validate Worker code; they do not activate media routing.
 
 Depending on the feature, server-side functions use `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, AI provider keys and Brevo transactional email settings. Inspect the specific handler and feature guide for exact variable names.
 
+For local, preview and production backend separation, follow [`docs/ENVIRONMENT_SETUP.md`](docs/ENVIRONMENT_SETUP.md). Preview builds require a dedicated staging Supabase project and matching staging-scoped Function credentials.
+
 The browser uses only the Supabase publishable/anon key. **Never expose a service-role key, AI key, Brevo key, LiveKit secret or other server secret in browser code, committed files or client storage.** Supabase Auth confirmation/reset SMTP is configured separately in Supabase Auth; a Netlify Brevo variable does not configure it. See [Brevo + Supabase setup](docs/BREVO_SUPABASE_SETUP.md).
 
 ## Database rules

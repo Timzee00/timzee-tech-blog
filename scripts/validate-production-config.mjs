@@ -12,11 +12,11 @@ if (!/from\s*=\s*["']\/sitemap\.xml["']/.test(netlify) || !/to\s*=\s*["']\/\.net
 if (!/from\s*=\s*["']\/health["']/.test(netlify) || !/to\s*=\s*["']\/\.netlify\/functions\/health["']/.test(netlify)) fail("Production health rewrite is missing.");
 
 for (const file of [
-  "netlify/functions/sitemap.js","netlify/functions/health.js","netlify/functions/automation-maintenance.js","netlify/functions/chat-media-sign.js",
+  "netlify/functions/sitemap.js","netlify/functions/health.js","netlify/functions/automation-maintenance.js","netlify/functions/chat-media-sign.js","netlify/functions/email-birthday-preparer.js","netlify/functions/email-opt-out.js","netlify/functions/email-worker.js","netlify/functions/_lib/email-opt-out-token.js",
   "action-result.html","offline.html","maintenance.html","privacy.html","terms.html","refund-policy.html","cookies.html","accessibility.html",
-  "settings.html","fyp.html","assets/js/action-result.js","assets/js/notification-popup.js","assets/js/site-shell.js","assets/js/ui-controls.js","assets/js/privacy-consent.js",
-  "assets/js/form-consent.js","assets/js/user-preferences.js","assets/js/settings-page.js","assets/js/fyp.js","assets/js/popularity-engine.js","assets/js/trending-engine.js",
-  "assets/js/discussion-discovery.js","assets/js/chat-v2.js","assets/js/chat-context-menu.js","assets/js/ai-context.js","assets/js/experience-preferences.js","assets/js/media.js",
+  "settings.html","super/member-greetings.html","unsubscribe.html","fyp.html","assets/js/action-result.js","assets/js/notification-popup.js","assets/js/site-shell.js","assets/js/ui-controls.js","assets/js/privacy-consent.js",
+  "assets/js/form-consent.js","assets/js/user-preferences.js","assets/js/settings-page.js","assets/js/fyp.js","assets/js/runtime-config.js","scripts/runtime-config.mjs","assets/js/popularity-engine.js","assets/js/trending-engine.js",
+  "assets/js/discussion-discovery.js","assets/js/chat-v2.js","assets/js/data/keyset-pages.mjs","supabase/migrations/20261206092600_direct_message_partner_lookup.sql","supabase/migrations/20261206100500_member_greetings_and_private_birthdays.sql","assets/js/chat-context-menu.js","assets/js/ai-context.js","assets/js/experience-preferences.js","assets/js/media.js",
   "assets/css/design-system.css","assets/css/chat-v2.css","assets/css/chat-context-menu.css","assets/css/fyp.css","assets/css/settings.css","assets/css/discussion-enhancements.css",
   "supabase/migrations/20260917112635_secure_private_chat_media.sql"
 ]) {
@@ -28,6 +28,17 @@ if (!media.includes('const CHAT_BUCKET = "chat-media"')) fail("Chat media must u
 if (!media.includes("requestChatSignedUrl")) fail("Chat media signing helper is missing.");
 
 const chat = read("assets/js/chat-v2.js");
+if (!chat.includes('get_my_direct_message_partners') || !chat.includes("fetchAllKeysetRows")) fail("Chat inbox must use the bounded, RLS-safe direct-message peer lookup.");
+const greetingMigration = read("supabase/migrations/20261206100500_member_greetings_and_private_birthdays.sql");
+for (const required of ["seasonal_greetings boolean not null default false","birthday_greetings boolean not null default false","private.member_birthdays","security definer"]) {
+  if (!greetingMigration.includes(required)) fail(`Member greeting safety foundation is missing: ${required}`);
+}
+const greetingPage = read("super/member-greetings.html");
+if (!greetingPage.includes("Only members who explicitly enabled seasonal greetings")) fail("Seasonal campaign must explain its opt-in audience.");
+const greetingWorker = read("netlify/functions/email-worker.js");
+if (!greetingWorker.includes("can_send_member_greeting") || !greetingWorker.includes("createGreetingOptOutToken")) fail("Greeting worker is missing send-time consent or unsubscribe protection.");
+const directPartnerMigration = read("supabase/migrations/20261206092600_direct_message_partner_lookup.sql");
+if (!/security invoker/i.test(directPartnerMigration)) fail("Direct-message peer lookup must preserve caller RLS.");
 for (const required of ["createChatRealtime","MediaRecorder","group-avatars","data-edit-member-tags"]) {
   if (!chat.includes(required)) fail(`Upgraded chat surface is missing: ${required}`);
 }
@@ -88,6 +99,16 @@ if (automation.includes('.from("storage.objects")') || automation.includes('.rem
 const health = read("netlify/functions/health.js");
 for (const required of ["legacy_public_chat_media_count","legacy_public_objects_pending"]) {
   if (!health.includes(required)) fail(`Production health is not checking legacy chat media cleanup: ${required}`);
+}
+
+const runtimeBuilder = read("scripts/build-site.mjs");
+if (!runtimeBuilder.includes("resolveRuntimeConfig(process.env)") ||
+    !runtimeBuilder.includes("renderRuntimeConfig(runtimeConfig)")) fail("Build must generate environment-specific browser configuration.");
+const runtimeClient = read("assets/js/supabase.js");
+if (!runtimeClient.includes('from "./runtime-config.js"')) fail("Supabase client must use generated runtime configuration.");
+const runtimeResolver = read("scripts/runtime-config.mjs");
+for (const required of ["deploy-preview", "branch-deploy", "PREVIEW_CONTEXTS", "not-configured.invalid"]) {
+  if (!runtimeResolver.includes(required)) fail(`Runtime environment isolation is missing: ${required}`);
 }
 
 const packageJson = JSON.parse(read("package.json"));

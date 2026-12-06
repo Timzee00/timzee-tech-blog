@@ -22,6 +22,7 @@ flowchart TD
 ## Runtime boundaries
 
 - **Browser:** root HTML pages; styles in `assets/css/`; browser modules in `assets/js/`. The browser uses a Supabase publishable/anon key and the member session. It must not hold service credentials or third-party provider secrets. Postgres grants and RLS enforce access; hiding UI is not authorization.
+- **Environment config:** `scripts/build-site.mjs` generates `assets/js/runtime-config.js` in the public build. Production uses its configured production backend; deploy previews and branch deploys require a separate staging Supabase project; local builds without credentials are deliberately backend-disabled. See [Environment setup](ENVIRONMENT_SETUP.md).
 - **Netlify Functions:** API/scheduled handlers in `netlify/functions/`; shared auth/request helpers in `netlify/functions/_lib/`. Each endpoint has its own contract, so inspect the handler rather than assuming all endpoints have identical permissions. The AI proxy authenticates callers, bounds input/output, applies per-user limits and reads provider keys server-side.
 - **Supabase:** Auth, Postgres, RLS, Storage and Realtime. New schema belongs in timestamped `supabase/migrations/` files after checking the actual catalog and applied ledger. Migration history is incremental; root SQL snapshots are not a fresh-project baseline. `docs/sql/` is review-only.
 - **Other services:** Brevo handles product mail on the server; Supabase Auth SMTP is separately configured. LiveKit supports audio spaces. Cloudflare Workers are separate projects and the media client route is off by default.
@@ -51,6 +52,7 @@ flowchart LR
 | --- | --- |
 | Root `*.html` | Page entry points and module scripts |
 | `assets/js/` | Browser feature modules/shared helpers |
+| `assets/js/data/` | Shared data-access helpers, including bounded keyset pagination |
 | `assets/css/` | Shared, page-specific and responsive styles |
 | `netlify/functions/` | API and scheduled handlers |
 | `netlify/functions/_lib/` | Shared Function utilities |
@@ -80,7 +82,8 @@ Search for existing implementations before adding a module, endpoint or RPC.
 | --- | --- | --- |
 | Feed/posts | `app.js`, `post.js`, `data.js` | Posts, engagement/feed schema |
 | Auth/profiles | `user-auth.js`, `profile.js`, `supabase.js` | Supabase Auth and profile migrations |
-| Messaging | `chat-v2.js`, focused chat helpers | Chat tables/RLS, signing, Realtime |
+| Messaging | `chat-v2.js`, focused chat helpers | Chat tables/RLS, RLS-invoker keyset partner lookup, signing, Realtime |
+| Email delivery | `super/email-operations.html`, `super/member-greetings.html`, `netlify/functions/email-worker.js` | Private outbox, suppression, explicit member preferences, signed opt-out, scheduled jobs |
 | Communities | `community-forum.mjs`, `discussion.html` | Community migrations and moderation |
 | Video/Stories | `videos-marketplace.js`, `video-discovery.mjs`, `stories.js` | Upload/view/private-media handlers |
 | Curation | `creator-studio.mjs`, `curator.js`, `curator-ui.js` | Scout/curator Functions |

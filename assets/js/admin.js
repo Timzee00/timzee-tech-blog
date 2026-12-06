@@ -387,6 +387,11 @@ function setupTabs() {
     button.addEventListener("click", () => {
       buttons.forEach((btn) => btn.classList.remove("active"));
       button.classList.add("active");
+      const selectedGroup=button.closest(".admin-nav-group");
+      document.querySelectorAll(".admin-nav-group").forEach(group=>{
+        if(group!==selectedGroup)group.open=false;
+      });
+      if(selectedGroup)selectedGroup.open=true;
       panels.forEach((panel) => {
         panel.style.display = panel.dataset.panel === button.dataset.tab ? "block" : "none";
       });

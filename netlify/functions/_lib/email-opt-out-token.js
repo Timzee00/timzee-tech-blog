@@ -17,7 +17,7 @@ function createInactivityToken(job){
   return sign({v:1,c:"inactivity_reminder",j:id,u:user,
     exp:Math.floor(Date.now()/1000)+90*24*60*60});
 }
-function verifyInactivityToken(input){
+function verifySignedToken(input){
   const token=String(input||"");
   if(token.length>1024||!token.includes("."))return null;
   const parts=token.split(".");
@@ -28,9 +28,29 @@ function verifyInactivityToken(input){
   if(signature.length!==expected.length||!crypto.timingSafeEqual(signature,expected))return null;
   let value;
   try{value=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"));}catch{return null;}
-  if(value?.v!==1||value.c!=="inactivity_reminder"||!UUID.test(value.j||"")||!UUID.test(value.u||""))return null;
   const now=Math.floor(Date.now()/1000);
-  if(!Number.isSafeInteger(value.exp)||value.exp<=now||value.exp>now+91*24*60*60)return null;
+  if(!Number.isSafeInteger(value?.exp)||value.exp<=now||value.exp>now+91*24*60*60)return null;
+  if(!UUID.test(value?.j||"")||!UUID.test(value?.u||""))return null;
+  return value;
+}
+function verifyInactivityToken(input){
+  const value=verifySignedToken(input);
+  if(!value||value.v!==1||value.c!=="inactivity_reminder")return null;
   return {jobId:value.j,userId:value.u};
 }
-module.exports={createInactivityToken,verifyInactivityToken};
+function createGreetingOptOutToken(job){
+  const id=String(job?.id||"");
+  const user=String(job?.payload?.user_id||"");
+  const category=job?.template==="birthday_greeting"?"birthday_greetings":
+    job?.template==="seasonal_greeting"?"seasonal_greetings":"";
+  if(!UUID.test(id)||!UUID.test(user)||!category)throw new Error("Greeting job missing stable identifiers or category");
+  return sign({v:1,c:"member_greeting",j:id,u:user,k:category,
+    exp:Math.floor(Date.now()/1000)+90*24*60*60});
+}
+function verifyGreetingOptOutToken(input){
+  const value=verifySignedToken(input);
+  if(!value||value.v!==1||value.c!=="member_greeting"||
+     !["seasonal_greetings","birthday_greetings"].includes(value.k))return null;
+  return {jobId:value.j,userId:value.u,category:value.k};
+}
+module.exports={createInactivityToken,verifyInactivityToken,createGreetingOptOutToken,verifyGreetingOptOutToken};

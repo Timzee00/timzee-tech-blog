@@ -4,10 +4,12 @@
  * No R2, no paid features, no new upload permissions. Public Supabase URLs in
  * the database remain canonical so disabling the feature is instant.
  */
+import { SUPABASE_URL, RUNTIME_ENVIRONMENT } from "./runtime-config.js";
+
 const WORKER_ORIGIN = "https://blipmood-free-media.blipmood-timzee.workers.dev";
 const WORKER_ENABLED_BY_DEFAULT = false;
 const PUBLIC_STORAGE_PREFIX = "/storage/v1/object/public/media/";
-const PUBLIC_ORIGIN = "https://duvbcwwprkzzyzikmcol.supabase.co";
+const PUBLIC_ORIGIN = new URL(SUPABASE_URL).origin;
 const PUBLIC_FOLDERS = new Set([
   "videos", "video-thumbnails", "topics", "avatars", "covers",
   "marketplace", "post-media", "community-threads", "community-replies",
@@ -15,6 +17,8 @@ const PUBLIC_FOLDERS = new Set([
 ]);
 
 function canaryEnabled() {
+  // The deployed Worker is production-bound. Never route staging/local media to it.
+  if (RUNTIME_ENVIRONMENT !== "production") return false;
   if (WORKER_ENABLED_BY_DEFAULT) return true;
   if (typeof window === "undefined") return false;
   try {

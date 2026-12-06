@@ -45,3 +45,24 @@
 - In an isolated JavaScript exercise, the actual chat-preview module passed three checks (64-id RPC batches, five-in-flight legacy fallback, access-denial propagation).
 - The actual engagement summary module passed three comparable mocked-data checks (exact totals, bounded exact-count fallback, access-denial propagation).
 - The complete Node test suite, Playwright regressions, reproducible deployment build, Netlify preview and multi-user staging load tests have NOT run in this step. GitHub Actions billing was previously blocked.
+
+## 6 December 2026 — chat relationship pagination
+
+The chat startup path now reads a member's `chat_personal_views`, `friendships`, and `chat_members` relations in stable keyset pages of 500 rows. The Communities page now uses the same shared helper to fetch all `community_members` rows for the signed-in member, replacing its former 200-membership cutoff. The cursor uses each relation's stable key (`thread_id` for personal views and memberships; `id` for friendships), rather than an ever-growing OFFSET. This prevents the client from silently seeing only the first PostgREST response page when a member exceeds the configured API row cap.
+
+The reusable helper rejects backend errors, invalid/missing cursors, repeated cursors and an excessive page count. Unit coverage simulates 1,207 rows and verifies that every row is returned without overlap.
+
+**Remaining limitation:** the chat screen still materializes relationship rows and distinct direct-message peer IDs into browser memory before rendering. Keyset paging solves response truncation and makes each request bounded; it does not yet provide lazy/incremental inbox loading for very large contact lists. A later UI pass should paginate or virtualize Friends, Archived and Groups rather than loading every relationship on startup.
+
+
+## 6 December 2026 — direct-message partner discovery
+
+The previous chat startup query scanned only the latest 250 direct messages and inferred the conversation list from those rows. That was not a safe completeness rule: users with many messages in a few conversations could lose older conversations from the inbox.
+
+The draft branch now adds `get_my_direct_message_partners(p_before, p_limit)`, a stable, UUID-keyset-paged SQL function. It returns one peer UUID per visible direct conversation, not message bodies or history. It is explicitly **SECURITY INVOKER**, restricts execution to authenticated users, and relies on the caller's existing `direct_messages` SELECT grants and RLS. This intentionally preserves the per-user clear-chat visibility policy. The browser consumes it through the shared keyset helper with a maximum requested page size of 1,000 (the API may return smaller pages, which the helper handles).
+
+The client migration and browser caller are paired in draft PR #25. **The migration has not been applied to staging or production.** Apply and verify it in a disposable staging project before deploying any browser build that calls the RPC. Do not point a preview at production to make the new call work.
+
+The regression test checks the migration's invoker/grant/cursor contract and that chat startup no longer reads a latest-250 message sample. This is a source-level contract test, not a live Postgres/RLS integration test. Confirm behavior with two synthetic users in staging, including sender/recipient direction, blocked users, cleared conversations and more than one API page.
+
+**Remaining limitation:** the inbox still loads the full set of peer IDs before rendering. This removes message-history scanning and caps each response, but true large-inbox scalability still needs lazy list pagination or virtualization in the UI.

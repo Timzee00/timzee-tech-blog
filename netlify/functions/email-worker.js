@@ -1,5 +1,5 @@
 const { createClient } = require("@supabase/supabase-js");
-const {createInactivityToken}=require("./_lib/email-opt-out-token.js");
+const {createInactivityToken,createGreetingOptOutToken}=require("./_lib/email-opt-out-token.js");
 
 const identityActions=Object.freeze({
   affiliation_invite:{subject:"Organization invitation | Blipmood",body:"A verified organization invited you to connect your Blipmood account. Open your profile to review the invitation."},
@@ -28,12 +28,52 @@ const templates = {
   verification_status: { subject: "Verification application update | Blipmood", body: "Your verification application has a new status." },
   report_status: { subject: "Report review update | Blipmood", body: "Your submitted report has a new status." },
   inactivity_reminder: { subject: "A friendly check-in from Blipmood", body: "It's been a while since your last visit. Your Blipmood account is here whenever you're ready to return." },
-  identity_update: { subject: "Official account update | Blipmood", body: "An official account record has changed." }
+  identity_update: { subject: "Official account update | Blipmood", body: "An official account record has changed." },
+  seasonal_greeting: { subject: "A seasonal greeting from Blipmood", body: "Warm wishes from the Blipmood community." },
+  birthday_greeting: { subject: "A birthday wish from Blip", body: "A personal birthday wish from Blip." }
 };
 function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 const timeout = ms => AbortSignal.timeout(ms);
+async function generateBirthdayMessage(name){
+  const apiKey=process.env.GROQ_API_KEY;
+  if(process.env.EMAIL_BIRTHDAY_AI_ENABLED!=="true"||!apiKey){
+    const error=new Error("Blip birthday writing is not enabled or configured.");
+    error.outcome="retryable";throw error;
+  }
+  let response;
+  try{
+    response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
+      method:"POST",signal:timeout(18000),
+      headers:{"content-type":"application/json",Authorization:"Bearer "+apiKey},
+      body:JSON.stringify({
+        model:"openai/gpt-oss-20b",
+        temperature:0.8,
+        max_tokens:220,
+        messages:[
+          {role:"system",content:"You are Blip, the friendly AI companion of Blipmood. Write a warm, natural, genuinely personal-sounding birthday greeting in 2 to 4 short sentences. Be kind and celebratory, never overly intimate. Do not claim to be human. Do not mention offers, discounts, products, promotions, or ask the recipient to click anything. Do not assume their age, beliefs, gender, family situation or life circumstances. Output only the greeting text."},
+          {role:"user",content:"Write a birthday greeting for a Blipmood member whose preferred name is "+String(name||"friend").slice(0,80)+"."}
+        ]
+      })
+    });
+  }catch{
+    const error=new Error("Blip birthday writing provider could not be reached.");
+    error.outcome="retryable";throw error;
+  }
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok){
+    const error=new Error("Blip birthday writing provider returned HTTP "+response.status+".");
+    error.outcome=response.status===429||response.status>=500?"retryable":"terminal";
+    throw error;
+  }
+  const message=String(result.choices?.[0]?.message?.content||"").replace(/\s+/g," ").trim().slice(0,1200);
+  if(message.length<20){
+    const error=new Error("Blip could not produce a usable birthday greeting.");
+    error.outcome="retryable";throw error;
+  }
+  return message;
+}
 async function sendBrevo(job,apiKey,senderEmail,senderName) {
   const template=templates[job.template];
   if(!template) throw new Error("Unrecognized template");
@@ -44,27 +84,33 @@ async function sendBrevo(job,apiKey,senderEmail,senderName) {
   const reference=String(job.payload?.reference || "").slice(0,100);
   const isDigest=job.template.endsWith("_digest") || job.template==="marketplace_alerts";
   const isInactivity=job.template==="inactivity_reminder";
+  const isSeasonal=job.template==="seasonal_greeting";
+  const isBirthday=job.template==="birthday_greeting";
+  const isMemberGreeting=isSeasonal||isBirthday;
   const isWorkflow=["support_status","advertising_status","verification_status","report_status"].includes(job.template);
-  const optional=isDigest||isInactivity;
+  const optional=isDigest||isInactivity||isMemberGreeting;
   const state=String(job.payload?.status||"").replace(/_/g," ").replace(/[^a-z ]/gi,"").slice(0,35);
   const digestCount=Number.isSafeInteger(Number(job.payload?.count)) ?
     Math.max(1,Math.min(9999,Number(job.payload?.count))) : 1;
   const intro=name ? `Hello ${name},` : "Hello,";
-  const message=isIdentity ? identityAction.body+(job.payload?.identity_action==="advisor_appointment" ? ` Your role: ${appointmentRoles[job.payload?.role]||"Contributor"}.`:"") : isDigest ?
+  const message=isIdentity ? identityAction.body+(job.payload?.identity_action==="advisor_appointment" ? ` Your role: ${appointmentRoles[job.payload?.role]||"Contributor"}.`:"") : isBirthday ?
+    String(job.payload?.blip_message||"").slice(0,1200) : isSeasonal ?
+    String(job.payload?.message||template.body).slice(0,3000) : isDigest ?
     `${template.body} ${digestCount} unread update${digestCount===1?"":"s"} in the last 24 hours. Sign in to review them.` :
     isWorkflow ? `${template.body} Current status: ${state||"updated"}.` : template.body;
   const referenceLine=(optional||isIdentity)?"":`Reference: ${reference}\n\n`;
-  const settingsUrl="https://blipmood.netlify.app/settings.html#notifications";
+  const settingsUrl="https://blipmood.netlify.app/settings.html#email";
   const unsubscribeUrl=isInactivity ?
-    "https://blipmood.netlify.app/unsubscribe.html?token="+
-      encodeURIComponent(createInactivityToken(job)) : null;
-  const optOutText=unsubscribeUrl ? "Stop future check-in emails: "+unsubscribeUrl+"\n\n" : "";
-  const optOutHtml=unsubscribeUrl ? `<p><a href="${unsubscribeUrl}">Stop these reminders without signing in</a></p>` : "";
+    "https://blipmood.netlify.app/unsubscribe.html?token="+encodeURIComponent(createInactivityToken(job)) :
+    isMemberGreeting ? "https://blipmood.netlify.app/unsubscribe.html?token="+encodeURIComponent(createGreetingOptOutToken(job)) : null;
+  const optOutLabel=isBirthday?"Unsubscribe from birthday wishes":isSeasonal?"Unsubscribe from seasonal greetings":"Stop future check-in emails";
+  const optOutText=unsubscribeUrl ? optOutLabel+": "+unsubscribeUrl+"\n\n" : "";
+  const optOutHtml=unsubscribeUrl ? `<p><a href="${unsubscribeUrl}">${optOutLabel} without signing in</a></p>` : "";
   const accountUrl=isIdentity?(job.payload?.identity_action==="advisor_decision"?"https://blipmood.netlify.app/advisor.html":"https://blipmood.netlify.app/profile.html"):null;
   const text=`${intro}\n\n${message}\n\n${referenceLine}${accountUrl?`View your account update: ${accountUrl}\n\n`:""}${(optional||isIdentity) ? `Manage email preferences: ${settingsUrl}\n\n` : ""}${optOutText}Blipmood`;
   const html=`<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;color:#172b31"><div style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#101e24;border-radius:12px"><img src="https://blipmood.netlify.app/assets/brand/blipmood-wordmark-dark.png" width="230" height="76" alt="Blipmood" style="width:230px;max-width:100%;height:auto;display:block"></div><p>${escapeHtml(intro)}</p><p>${escapeHtml(message)}</p>${isIdentity ? `<p><a href="${accountUrl}">View your account update</a></p><p><a href="${settingsUrl}">Manage email preferences</a></p>` : optional ?
     `<p><a href="${settingsUrl}">Manage email preferences</a></p>` :
-    `<p><strong>Reference:</strong> ${escapeHtml(reference)}</p>`}${optOutHtml}<hr><small>${isIdentity?"This is an official account-identity notification. You can opt out of these emails in Settings.":optional?"You opted in to this optional email category. You can disable it in account settings.":"Transactional notification regarding your request."} Do not reply with passwords or sensitive details.</small></div>`;
+    `<p><strong>Reference:</strong> ${escapeHtml(reference)}</p>`}${optOutHtml}<hr><small>${isIdentity?"This is an official account-identity notification. You can opt out of these emails in Settings.":isBirthday?"You asked Blipmood to send birthday wishes. You can stop these messages at any time.":isSeasonal?"You chose to receive seasonal greetings from Blipmood. You can stop these messages at any time.":optional?"You opted in to this optional email category. You can disable it in account settings.":"Transactional notification regarding your request."} Do not reply with passwords or sensitive details.</small></div>`;
   let res;
   try {
     res=await fetch("https://api.brevo.com/v3/smtp/email",{
@@ -73,8 +119,8 @@ async function sendBrevo(job,apiKey,senderEmail,senderName) {
       body:JSON.stringify({
         sender:{email:senderEmail,name:senderName},
         to:[{email:job.recipient_email}],
-        subject:identityAction?.subject||template.subject,htmlContent:html,textContent:text,
-        headers:{"X-Mailin-custom":"type:transactional",idempotencyKey:job.id}
+        subject:identityAction?.subject||(isSeasonal?String(job.payload?.subject||template.subject).slice(0,120):template.subject),htmlContent:html,textContent:text,
+        headers:isMemberGreeting?{idempotencyKey:job.id}:{"X-Mailin-custom":"type:transactional",idempotencyKey:job.id}
       })
     });
   } catch {
@@ -181,8 +227,63 @@ async function runEmailWorker(){
         results.suppressed=(results.suppressed||0)+1;continue;
       }
     }
+    if(job.template==="birthday_greeting"&&
+       (process.env.EMAIL_BIRTHDAY_ENABLED!=="true"||
+        process.env.EMAIL_BIRTHDAY_AI_ENABLED!=="true"||!process.env.GROQ_API_KEY)){
+      const stopped=await supabase.rpc("suppress_email_job",{p_id:job.id});
+      if(stopped.error)throw new Error("Unable to stop birthday delivery after its environment gate was disabled");
+      results.suppressed=(results.suppressed||0)+1;
+      continue;
+    }
+    if(["seasonal_greeting","birthday_greeting"].includes(job.template)){
+      const eligible=await supabase.rpc("can_send_member_greeting",{
+        p_user_id:job.payload?.user_id,p_email:job.recipient_email,
+        p_template:job.template,p_campaign_id:job.payload?.campaign_id||null,
+        p_birthday_date:job.payload?.birthday_date||null
+      });
+      if(eligible.error)throw new Error("Member greeting permission check unavailable");
+      if(eligible.data!==true){
+        const stopped=await supabase.rpc("suppress_email_job",{p_id:job.id});
+        if(stopped.error)throw new Error("Unable to stop an opted-out or ineligible greeting");
+        results.suppressed=(results.suppressed||0)+1;continue;
+      }
+    }
     let success=false,providerId=null,errorMessage=null;
-    try{providerId=await sendBrevo(job,brevoKey,senderEmail,senderName);success=true;}
+    try{
+      // Validate the signed opt-out path before spending AI tokens or contacting
+      // the provider. The same token is rebuilt for the outgoing message.
+      if(["seasonal_greeting","birthday_greeting"].includes(job.template)){
+        createGreetingOptOutToken(job);
+      }
+      if(job.template==="birthday_greeting"&&!job.payload?.blip_message){
+        const generated=await generateBirthdayMessage(job.payload?.name);
+        const cached=await supabase.rpc("cache_birthday_greeting_message",{
+          p_job_id:job.id,p_message:generated
+        });
+        if(cached.error||cached.data!==true){
+          const error=new Error("Blip's birthday greeting could not be safely stored before delivery.");
+          error.outcome="retryable";throw error;
+        }
+        job.payload={...job.payload,blip_message:generated};
+      }
+      // Re-check after AI generation and immediately before Brevo. A member
+      // may switch the category off while Blip is writing the greeting.
+      if(["seasonal_greeting","birthday_greeting"].includes(job.template)){
+        const finalEligibility=await supabase.rpc("can_send_member_greeting",{
+          p_user_id:job.payload?.user_id,p_email:job.recipient_email,
+          p_template:job.template,p_campaign_id:job.payload?.campaign_id||null,
+          p_birthday_date:job.payload?.birthday_date||null
+        });
+        if(finalEligibility.error)throw new Error("Final member greeting permission check unavailable");
+        if(finalEligibility.data!==true){
+          const stopped=await supabase.rpc("suppress_email_job",{p_id:job.id});
+          if(stopped.error)throw new Error("Unable to stop a greeting after a member preference change");
+          results.suppressed=(results.suppressed||0)+1;
+          continue;
+        }
+      }
+      providerId=await sendBrevo(job,brevoKey,senderEmail,senderName);success=true;
+    }
     catch(err){
       errorMessage=String(err?.message||"Brevo delivery failed");
       if(err?.outcome!=="retryable") {

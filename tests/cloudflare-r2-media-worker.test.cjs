@@ -99,13 +99,28 @@ test("large media deliberately redirects instead of buffering unbounded payloads
   assert.equal(h.saved.size, 0);
 });
 test("URL router is off by default and only permits public Supabase media", async () => {
-  const code = read("assets/js/media-delivery.mjs");
-  assert.match(code, /const WORKER_ENABLED_BY_DEFAULT = false;/);
-  assert.match(code, /PUBLIC_ORIGIN/);
-  assert.match(code, /!PUBLIC_FOLDERS\.has\(key\.split\("\/"\)\[0\]\)/);
-  assert.match(code, /!u\.pathname\.startsWith\(PUBLIC_STORAGE_PREFIX\)/);
-  const module = await import("data:text/javascript," + encodeURIComponent(code));
+  const source = read("assets/js/media-delivery.mjs");
+  assert.match(source, /const WORKER_ENABLED_BY_DEFAULT = false;/);
+  assert.match(source, /PUBLIC_ORIGIN/);
+  assert.match(source, /!PUBLIC_FOLDERS\.has\(key\.split\("\/"\)\[0\]\)/);
+  assert.match(source, /!u\.pathname\.startsWith\(PUBLIC_STORAGE_PREFIX\)/);
+  assert.match(source, /RUNTIME_ENVIRONMENT !== "production"/);
+  assert.match(source, /new URL\(SUPABASE_URL\)\.origin/);
+
+  const productionCode = source.replace(
+    'import { SUPABASE_URL, RUNTIME_ENVIRONMENT } from "./runtime-config.js";',
+    'const SUPABASE_URL = "https://duvbcwwprkzzyzikmcol.supabase.co"; const RUNTIME_ENVIRONMENT = "production";'
+  );
+  const module = await import("data:text/javascript," + encodeURIComponent(productionCode));
   const legacy = "https://duvbcwwprkzzyzikmcol.supabase.co/storage/v1/object/public/media/videos/user/x.mp4";
   assert.equal(module.deliveryMediaUrl(legacy), legacy);
   assert.equal(module.deliveryMediaUrl("story-private-media/user/photo.jpg"), "story-private-media/user/photo.jpg");
+
+  const stagingCode = source.replace(
+    'import { SUPABASE_URL, RUNTIME_ENVIRONMENT } from "./runtime-config.js";',
+    'const SUPABASE_URL = "https://staging-project.supabase.co"; const RUNTIME_ENVIRONMENT = "staging";'
+  );
+  const stagingModule = await import("data:text/javascript," + encodeURIComponent(stagingCode));
+  const stagingMedia = "https://staging-project.supabase.co/storage/v1/object/public/media/videos/user/x.mp4";
+  assert.equal(stagingModule.deliveryMediaUrl(stagingMedia), stagingMedia, "staging media must never route through the production Worker");
 });

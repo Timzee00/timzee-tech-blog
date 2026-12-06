@@ -11,12 +11,13 @@ GitHub Actions currently cannot start a runner because the account is locked for
 ## Release gates
 
 1. Use Node 22 and `npm ci --ignore-scripts`.
-2. Run `npm run build`, `npm test`, and `npm audit --omit=dev --audit-level=high`.
-3. Install Chromium with `npx playwright install --with-deps chromium`, then run `npx playwright test`.
-4. Exercise authenticated multi-user workflows against an isolated staging backend. Local browser fixtures do not validate live RLS or external services.
-5. Reconcile the actual Supabase schema and migration ledger; run security/performance advisors. The tracked SQL files are incremental patches and do not provision a new environment alone.
-6. Complete the agreed capacity, backup/restore, rollback and monitoring checks in the review.
-7. Review and approve the exact release commit before replacing the locked production deployment. Publish `dist/` with Netlify Functions. Verify `/release.json` matches the intended commit and `/health` is healthy.
+2. Confirm deploy previews use a dedicated staging Supabase project and staging-scoped Function credentials; see `docs/ENVIRONMENT_SETUP.md`.
+3. Run `npm run build`, `npm test`, and `npm audit --omit=dev --audit-level=high`.
+4. Install Chromium with `npx playwright install --with-deps chromium`, then run `npx playwright test`.
+5. Exercise authenticated multi-user workflows against an isolated staging backend. Local browser fixtures do not validate live RLS or external services.
+6. Reconcile the actual Supabase schema and migration ledger; run security/performance advisors. The tracked SQL files are incremental patches and do not provision a new environment alone.
+7. Complete the agreed capacity, backup/restore, rollback and monitoring checks in the review.
+8. Review and approve the exact release commit before replacing the locked production deployment. Publish `dist/` with Netlify Functions. Verify `/release.json` matches the intended commit and `/health` is healthy.
 
 ## Deployment controls
 
@@ -25,7 +26,7 @@ GitHub Actions currently cannot start a runner because the account is locked for
 - `/release.json` contains build-time commit metadata; runtime platform environment variables may not be present in Functions.
 - Server credentials and provider secrets stay in the hosting environment. The browser publishable key is public by design; database grants/RLS enforce access.
 - Privileged endpoint access requires an existing active profile with the correct current role. Role/profile synchronization failures must be repaired rather than treated as success.
-- A preview currently uses the hardcoded production backend unless its frontend configuration is explicitly changed for staging. Do not run mutating E2E/load tests against it by default.
+- The architecture-upgrade branch adds a fail-closed preview configuration gate, but this is not yet on `main` or production. Until it is merged and preview/function variables are configured, assume previews can reach production. Even after configuration, staging schema and media-trigger parity must be verified before mutating tests.
 - Recurring maintenance invokes the automation RPC only. Automatic legacy-media migration and deletion were removed because partial reference scans cannot establish safe deletion. Old public chat media still needs a separately validated migration.
 - Netlify runs an explicit ignore command for commit subjects containing `[skip netlify]`. Git builds stop before dependency installation; build hooks can bypass this command. The initial review push still produced an automatic preview despite its marker, so do not treat production locking alone as a preview-spend limit.
 - No production deployment or database migration is performed by the validation workflow.

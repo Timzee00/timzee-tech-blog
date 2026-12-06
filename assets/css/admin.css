@@ -829,6 +829,60 @@ select:focus-visible {
 }
 
 
+
+
+/* Admin navigation is grouped by task instead of presenting every page flat. */
+.admin-nav-group {
+  min-width:0;
+  border:1px solid var(--color-border);
+  border-radius:10px;
+  overflow:hidden;
+  background:var(--color-surface);
+}
+.admin-nav-group>summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-height:46px;
+  padding:11px 13px;
+  cursor:pointer;
+  font-weight:750;
+  list-style:none;
+  color:var(--color-text);
+}
+.admin-nav-group>summary::-webkit-details-marker { display:none; }
+.admin-nav-group>summary::after { content:"+"; color:var(--color-text-muted); font-size:1.1rem; }
+.admin-nav-group[open]>summary::after { content:"−"; }
+.admin-nav-group[open]>summary { border-bottom:1px solid var(--color-border); background:var(--color-surface-muted); }
+.admin-nav-group-items { display:grid; gap:5px; padding:8px; }
+.admin-nav-group-items>button,
+.admin-nav-group-items>.btn {
+  width:100%;
+  min-width:0;
+  justify-content:flex-start;
+  text-align:left;
+  white-space:normal;
+}
+.admin-nav-group-items>button.active {
+  color:var(--color-text-on-primary);
+  background:var(--color-primary);
+  border-color:var(--color-primary);
+}
+.admin-nav-group-items>a { display:flex; align-items:center; }
+@media(max-width:960px) {
+  .admin-shell .admin-panel>.admin-nav { align-items:flex-start; }
+  .admin-shell .admin-panel>.admin-nav>.admin-nav-group {
+    flex:0 0 min(230px,72vw);
+    max-width:min(230px,72vw);
+  }
+  .admin-shell .admin-panel>.admin-nav>.admin-nav-group>summary {
+    min-height:44px;
+    white-space:normal;
+  }
+  .admin-nav-group-items { max-height:min(58vh,420px); overflow:auto; }
+}
+
 /* Super Admin responsive directory and controls */
 .admin-management-controls{margin:16px 0;padding:14px;background:var(--admin-bg-2);border:1px solid var(--admin-border-soft);border-radius:14px;min-width:0}
 .admin-management-controls label{display:block;font-weight:700;margin-bottom:8px}
