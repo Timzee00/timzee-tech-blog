@@ -74,6 +74,7 @@ const steps=[
       "tests/verified-frame-gallery.test.cjs",
       "tests/verified-identity-cache.test.cjs",
       "tests/operations-inbox.test.cjs",
+      "tests/space-report-review.test.cjs",
       "tests/founder-operations-digest.test.cjs",
       "tests/public-feed-performance.test.cjs",
       "tests/reader-retention.test.cjs",
