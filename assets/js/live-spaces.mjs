@@ -837,16 +837,19 @@ $("spaceReportForm").addEventListener("submit",async event=>{
  if(!state.joined||!state.user?.id||!validId(state.roomId))return;
  const form=event.currentTarget,reason=form.elements.reason.value.trim();
  if(reason.length<10||reason.length>500)return;
- const submit=event.submitter;submit.disabled=true;
+ const submit=event.submitter||form.querySelector('button[type="submit"],input[type="submit"]');
+ if(submit)submit.disabled=true;
  try{
   const result=await supabase.from("spaces_reports").insert({
    room_id:state.roomId,reporter_id:state.user.id,reason
   });
+  if(result.error?.code==="23505")
+   throw Error("You have already reported this Live Space. Your earlier report is already in the review queue.");
   if(result.error)throw result.error;
   form.reset();$("spaceReportDialog").close();
   alertStatus("Your report was received for moderation review.","success");
  }catch(error){alertStatus(error.message||"Unable to submit report.","error")}
- finally{submit.disabled=false}
+ finally{if(submit)submit.disabled=false}
 });
 $("spaceStart").addEventListener("click",goLive);
 $("spaceEnd").addEventListener("click",endRoom);
