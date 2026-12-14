@@ -14,7 +14,8 @@ function publishSpacePresence(){
  try{localStorage.setItem(SPACE_PRESENCE_KEY,JSON.stringify({
    roomId:state.roomId,title:String(state.room?.title||"Live Space").slice(0,100),
    owner:POPUP_OWNER,seen:Date.now(),role:state.role,
-   micOn:state.livekit.localParticipant?.isMicrophoneEnabled===true,connected:true
+   micOn:state.livekit.localParticipant?.isMicrophoneEnabled===true,
+   audioReady:state.livekit.canPlaybackAudio===true,connected:true
  }))}catch{}
 }
 function clearSpacePresence(){
@@ -30,7 +31,7 @@ const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const tabs=["live","upcoming","mine","here"];
 const q=new URLSearchParams(location.search);
 if(q.get("mini")==="1")document.body.classList.add("space-popout-mode");
-const state={user:null,rooms:[],room:null,roomId:null,tab:"live",participants:[],profiles:new Map(),joined:false,role:"listener",livekit:null,heartbeat:null,poll:null,lastReactionAt:0,busy:false,mutedUsers:new Set(),desiredMic:false,audioConfigured:false,capabilityChecked:false,roomsRequestId:0,joining:false,micPermissionError:"",refreshingSpeaking:false,lastSpeakerUpgradeAt:0,micPreparedAt:0,activeSpeakerIds:new Set(),speakingStatusHint:"",speakerRequestLoadId:0};
+const state={user:null,rooms:[],room:null,roomId:null,tab:"live",participants:[],profiles:new Map(),joined:false,role:"listener",livekit:null,heartbeat:null,poll:null,lastReactionAt:0,busy:false,mutedUsers:new Set(),desiredMic:false,micConsentGranted:false,audioConfigured:false,capabilityChecked:false,roomsRequestId:0,joining:false,micPermissionError:"",refreshingSpeaking:false,lastSpeakerUpgradeAt:0,micPreparedAt:0,activeSpeakerIds:new Set(),speakingStatusHint:"",speakerRequestLoadId:0};
 const el=(tag,text="",className="")=>{const item=document.createElement(tag);item.textContent=String(text);if(className)item.className=className;return item};
 const alertStatus=(message,tone="neutral")=>{const s=$("spacesStatus");s.textContent=message;s.dataset.tone=tone};
 const audioStatus=message=>$("spaceAudioStatus").textContent=message;
@@ -88,6 +89,8 @@ function startSpaceClock(){
 // Request microphone permission on the user's Create/Join action. The browser
 // always controls the initial prompt; never silently bypass it.
 async function prepareMicrophone(){
+ state.micConsentGranted=false;
+ state.micPreparedAt=0;
  if(!navigator.mediaDevices?.getUserMedia){
   state.micPermissionError="Microphone access is not available in this browser. You can still listen.";
   return false;
@@ -99,6 +102,7 @@ async function prepareMicrophone(){
   stream.getTracks().forEach(track=>track.stop());
   state.micPermissionError="";
   state.micPreparedAt=Date.now();
+  state.micConsentGranted=true;
   return true;
  }catch(error){
   state.micPermissionError=error?.name==="NotAllowedError"||error?.name==="PermissionDeniedError"
@@ -363,7 +367,10 @@ function configureControls(){
    state.livekit?.localParticipant?.isMicrophoneEnabled===true;
  if(state.roomId)popout.href="spaces.html?room="+encodeURIComponent(state.roomId)+
    "&mini=1&join=1&speak="+(isTalking?"1":"0");
- popout.textContent=isTalking?"🎙 Keep talking while browsing":"🎧 Keep listening while browsing";
+ popout.textContent=isTalking?"Keep talking while browsing":"Listen while browsing";
+ popout.setAttribute("aria-label",isTalking?
+  "Keep talking in a separate audio tab while browsing Blipmood":
+  "Keep listening in a separate audio tab while browsing Blipmood");
  $("spaceReport").hidden=!state.joined;
  const mic=$("spaceMic"),liveMic=state.livekit?.localParticipant?.isMicrophoneEnabled===true;
  mic.hidden=!state.joined||!state.livekit||!["host","speaker"].includes(state.role);
@@ -547,7 +554,8 @@ async function startAudio({enableMic=false}={}){
    if(presenceInterval)clearInterval(presenceInterval);
    presenceInterval=setInterval(publishSpacePresence,12000);
  }
- $("spacePlayAudio").hidden=Boolean(livekit.canPlaybackAudio);
+ $("spacePlayAudio").hidden=livekit.canPlaybackAudio===true;
+ $("spacePlayAudio").textContent=q.get("mini")==="1?"▶ Tap to enable listening":"🔊 Enable sound";
  audioStatus(micError||("Audio connected as "+grant.role+". "+
   (state.desiredMic?"Microphone live. Everyone in this Space can hear you.":
   grant.role==="listener"?"You're listening. Ask the host to speak.":"Microphone off. Tap Mic to retry.")));
@@ -583,7 +591,7 @@ async function join({enableMic=false}={}){
   await refreshRoom();
   const connected=await connectJoinedRoom({enableMic});
   startPolling();
-  alertStatus(connected?(state.livekit?.canPlaybackAudio===false?"Joined! Tap Play audio below to hear speakers.":state.desiredMic?"You're live! Microphone is on.":
+  alertStatus(connected?(state.livekit?.canPlaybackAudio!==true?"Connected. Tap Enable sound below to hear the Space.":state.desiredMic?"You're live! Microphone is on.":
    state.role==="listener"?"Listening live. Ask to speak when ready.":
    "You're in. Mic is off; allow microphone permission to speak."):
    "Room joined, but audio did not connect. Use Reconnect to try again.",
@@ -623,7 +631,9 @@ async function leave(callRpc=true){
  if(handoffTimer)clearTimeout(handoffTimer);
  if(callRpc&&state.joined&&state.roomId&&state.user)
   await supabase.rpc("spaces_leave",{p_room:state.roomId}).catch(()=>{});
- state.joined=false;state.role="listener";state.desiredMic=false;configureControls();
+ state.joined=false;state.role="listener";state.desiredMic=false;
+ if(callRpc){state.micConsentGranted=false;state.micPreparedAt=0}
+ configureControls();
 }
 async function goLive(){
  if(!state.roomId)return;
@@ -681,8 +691,20 @@ async function removeParticipant(userId){
  }
 }
 async function requestMic(){
- try{success(await supabase.rpc("spaces_request_speaker",{p_room:state.roomId}));
-  alertStatus("Request sent. If approved, your mic starts automatically once access is granted.","success");
+ if(!state.joined||!state.roomId||state.role!=="listener")return;
+ try{
+  // This handler runs directly from the listener's click. Request browser
+  // permission now; an automatic refresh after host approval has no gesture.
+  const microphoneReady=await prepareMicrophone();
+  const requested=success(await supabase.rpc("spaces_request_speaker",{p_room:state.roomId}));
+  if(requested===false)throw Error("The speaking request was not accepted. Please try again.");
+  if(microphoneReady){
+   audioStatus("Microphone permission is ready. Waiting for the host to approve your speaking request.");
+   alertStatus("Speaking request sent. Your mic will activate automatically after approval.","success");
+  }else{
+   audioStatus((state.micPermissionError||"Microphone permission is unavailable.")+" You can still wait for approval, then enable microphone access in your browser settings.");
+   alertStatus("Request sent, but microphone access is not ready. Allow microphone permission before speaking.","error");
+  }
  }catch(e){alertStatus(e.message||"Request failed.","error")}
 }
 async function refreshSpeaking(){
@@ -690,7 +712,9 @@ async function refreshSpeaking(){
  try{
   const heartbeat=await supabase.rpc("spaces_heartbeat",{p_room:state.roomId});
   if(heartbeat.error||!heartbeat.data)throw Error("Room session expired. Leave and rejoin.");
-  const restoreMic=state.desiredMic||state.role==="listener";
+  // Do not turn on a microphone merely because a role changed. Auto-enable
+  // only after this member explicitly requested the mic and granted consent.
+  const restoreMic=state.desiredMic||(state.role==="listener"&&state.micConsentGranted);
   await leave(false);
   state.role=success(await supabase.rpc("spaces_join",{p_room:state.roomId}));
   if(!state.role)throw Error("Room access renewal was denied.");
@@ -868,16 +892,17 @@ $("spacePopout").addEventListener("click",()=>{
  if(!state.joined||!state.livekit)return;
  handoffRequested=true;
  if(handoffTimer)clearTimeout(handoffTimer);
- audioStatus("Opening your persistent Space window. Keep it open while browsing.");
+ audioStatus("Opening your audio tab. This tab will keep playing until the new tab confirms sound is ready.");
  handoffTimer=setTimeout(()=>{
   if(!handoffRequested)return;
   handoffRequested=false;
-  audioStatus("The separate audio window has not connected. This page is still your Space; try again.");
+  audioStatus("The audio tab has not confirmed playback yet. Keep listening here, then open the audio tab and tap Enable sound if your browser asks.");
  },18000);
 });
 $("spacePlayAudio").addEventListener("click",async()=>{
  if(!state.livekit)return;
  try{await state.livekit.startAudio();$("spacePlayAudio").hidden=true;
+  publishSpacePresence();
   audioStatus(state.desiredMic?"Playback enabled. Your microphone is live.":"Playback enabled. Your mic is muted or you are listening.")}
  catch(e){audioStatus("Sound could not start: "+e.message)}
 });
@@ -888,6 +913,7 @@ $("spaceMic").addEventListener("click",async()=>{
  try{const next=!state.livekit.localParticipant.isMicrophoneEnabled;
   await state.livekit.localParticipant.setMicrophoneEnabled(next);
   state.desiredMic=next;
+  if(next)state.micConsentGranted=true;
   if(next)state.micPermissionError="";
   publishSpacePresence();
   configureControls();
@@ -901,7 +927,7 @@ window.addEventListener("storage",event=>{
  if(event.key===SPACE_PRESENCE_KEY&&handoffRequested){
   let info=null;try{info=JSON.parse(event.newValue||"null")}catch{}
   if(info?.roomId===state.roomId&&info.owner!==POPUP_OWNER&&info.connected===true&&
-      Date.now()-info.seen<12000){
+      info.audioReady===true&&Date.now()-info.seen<12000){
    handoffRequested=false;if(handoffTimer)clearTimeout(handoffTimer);
    void leave(false).then(()=>{
     audioStatus("Your Space continues in the separate window. Browse Blipmood while talking.");

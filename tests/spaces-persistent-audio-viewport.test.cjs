@@ -69,6 +69,8 @@ test("persistent audio handoff never revokes shared membership while both tabs c
  assert.match(source,/await join\(\{enableMic:audioWindowRequested\?q\.get\("speak"\)==="1":true\}\)/);
  assert.match(source,/handoffRequested=true/);
  assert.match(source,/info\.connected===true/);
+ assert.match(source,/info\.audioReady===true/);
+ assert.match(source,/audioReady:state\.livekit\.canPlaybackAudio===true/);
  assert.match(source,/void leave\(false\)/);
  assert.match(source,/Math\.abs\(Date\.now\(\)-command\.at\)>15000/);
  assert.match(source,/command\.owner!==POPUP_OWNER/);
@@ -77,6 +79,8 @@ test("persistent audio handoff never revokes shared membership while both tabs c
  assert.match(source,/publishSpacePresence\(\)/);
  assert.match(page,/target="timzee-space-audio"/);
  assert.match(page,/Keep audio while browsing/);
+ assert.match(page,/tap ".*Enable sound.*" in that audio tab/);
+ assert.match(source,/"Listen while browsing"/);
  assert.match(source,/space-popout-mode/);
 });
 
@@ -86,6 +90,9 @@ test("site-wide dock controls the real popup without secretly acquiring audio",(
  assert.match(mini,/commandKey="timzee:space-command-v1"/);
  assert.match(mini,/sendCommand\("toggle-mic"\)/);
  assert.match(mini,/sendCommand\("leave"\)/);
+ assert.match(mini,/audioReady===true/);
+ assert.match(mini,/Audio tab is connected\. Open it and tap Enable sound/);
+ assert.match(mini,/&mini=1&join=1&speak=/;
  assert.match(mini,/aria-pressed/);
  assert.match(mini,/validPresence/);
  assert.doesNotMatch(mini,/getUserMedia\s*\(/);

@@ -50,15 +50,19 @@ function render(){
  name.textContent=String(value.title||"Live conversation").slice(0,80);
  const allowed=value.role==="host"||value.role==="speaker";
  const isOn=allowed&&value.micOn===true;
- title.textContent=isOn?"● ON AIR · YOUR MIC IS LIVE":"● SPACE CONNECTED";
- status.textContent=allowed?
-  (isOn?"Your voice can be heard":"Your microphone is muted"):
+ const audioReady=value.audioReady===true;
+ title.textContent=!audioReady?"● AUDIO NEEDS START":isOn?"● ON AIR · YOUR MIC IS LIVE":"● SPACE CONNECTED";
+ status.textContent=!audioReady?
+  "Audio tab is connected. Open it and tap Enable sound to finish the handoff.":
+  allowed?(isOn?"Your voice can be heard":"Your microphone is muted"):
   "You're listening to this Space";
  mic.hidden=!allowed;
  mic.textContent=isOn?"Mute mic":"Turn on mic";
  mic.setAttribute("aria-pressed",String(isOn));
  mic.setAttribute("aria-label",isOn?"Mute your Space microphone":"Unmute your Space microphone");
- open.href=ROOT+"?room="+encodeURIComponent(value.roomId)+"&mini=1";
+ open.href=ROOT+"?room="+encodeURIComponent(value.roomId)+"&mini=1&join=1&speak="+(isOn?"1":"0");
+ open.textContent=audioReady?"Open":"Enable sound";
+ open.setAttribute("aria-label",audioReady?"Open the persistent Space audio tab":"Open the Space audio tab to enable sound");
 }
 function sendCommand(action){
  const info=current;

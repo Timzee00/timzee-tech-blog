@@ -57,3 +57,38 @@ test("ended rooms retain a working host path to confirm audio shutdown",()=>{
  assert.match(source,/Room and audio shutdown confirmed/);
  assert.match(source,/state\.room\.status!=="ended"/);
 });
+
+test("Ask to speak requests microphone permission during the explicit click before the server request",async()=>{
+ const begin=source.indexOf("async function requestMic(){"),end=source.indexOf("async function refreshSpeaking(){",begin);
+ assert.ok(begin>=0&&end>begin);const fragment=source.slice(begin,end);
+ async function run(permissionGranted){
+  const calls=[],state={joined:true,roomId:"room",role:"listener",micConsentGranted:false,micPermissionError:permissionGranted?"":"Mic permission blocked"};
+  const deps={state,prepareMicrophone:async()=>{calls.push("permission");state.micConsentGranted=permissionGranted;return permissionGranted},
+   success:value=>value.data,supabase:{rpc:async name=>{calls.push(name);return {data:true,error:null}}},
+   alertStatus:(message,tone)=>calls.push({message,tone}),audioStatus:message=>calls.push({audio:message})};
+  const fn=vm.runInNewContext("(function(d){const {state,prepareMicrophone,success,supabase,alertStatus,audioStatus}=d;"+fragment+";return requestMic;})",{}, {timeout:1500})(deps);
+  await fn();return {calls,state};
+ }
+ const allowed=await run(true);
+ assert.deepEqual(allowed.calls.slice(0,2),["permission","spaces_request_speaker"]);
+ assert.equal(allowed.state.micConsentGranted,true);
+ const denied=await run(false);
+ assert.deepEqual(denied.calls.slice(0,2),["permission","spaces_request_speaker"]);
+ assert.equal(denied.state.micConsentGranted,false);
+ assert.ok(denied.calls.some(item=>item?.tone==="error"&&/permission/i.test(item.message)));
+});
+test("approved listener only turns on mic automatically after explicit microphone consent",async()=>{
+ const begin=source.indexOf("async function refreshSpeaking(){"),end=source.indexOf("async function loadRequests(){",begin);
+ assert.ok(begin>=0&&end>begin);const fragment=source.slice(begin,end);
+ async function run(consent){
+  const calls=[],state={joined:true,roomId:"room",role:"listener",desiredMic:false,micConsentGranted:consent};
+  const deps={state,supabase:{rpc:async name=>({data:name==="spaces_join"?"speaker":true,error:null})},
+   success:value=>{if(value.error)throw value.error;return value.data},
+   leave:async()=>{state.joined=false;state.desiredMic=false},
+   connectJoinedRoom:async options=>{calls.push(options);return true},startPolling:()=>{},alertStatus:()=>{},audioStatus:()=>{}};
+  const fn=vm.runInNewContext("(function(d){const {state,supabase,success,leave,connectJoinedRoom,startPolling,alertStatus,audioStatus}=d;"+fragment+";return refreshSpeaking;})",{}, {timeout:1500})(deps);
+  await fn();return calls[0];
+ }
+ assert.deepEqual(await run(true),{enableMic:true});
+ assert.deepEqual(await run(false),{enableMic:false});
+});

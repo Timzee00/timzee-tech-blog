@@ -369,3 +369,48 @@
  .space-active-panel .space-speaking-spotlight .space-person-avatar .tz-avatar-verified{inline-size:78px;block-size:78px}
 }
 @media(prefers-reduced-motion:reduce){.space-speaking-wave i{animation:none;height:10px}}
+
+
+/* Speaker identity cards use one clear boundary: remove the decorative
+   nameplate border when it sits inside an already-bordered speaker card. */
+.space-people-panel .space-person{
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+ gap:9px;padding:13px 10px;border-radius:16px;
+ background:var(--color-surface-muted,#f5f8f9);
+ border:1px solid var(--color-border,#dfe7e9);
+ box-shadow:0 2px 10px #001d2b12;
+}
+.space-people-panel .space-person strong{
+ display:flex;align-items:center;justify-content:center;
+ width:100%;min-width:0;max-width:100%;min-height:2.1em;
+ padding:2px 3px;text-align:center;white-space:normal;
+ overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3;
+}
+.space-people-panel .space-person strong .tz-identity-name{
+ display:inline-flex;align-items:center;justify-content:center;
+ flex-wrap:wrap;gap:4px;min-width:0;max-width:100%;
+ white-space:normal;overflow-wrap:anywhere;
+}
+.space-people-panel .space-person strong .tz-nameplate{
+ border:0!important;border-radius:0!important;padding:0!important;
+ background:transparent!important;box-shadow:none!important;color:inherit;gap:4px;
+}
+.space-people-panel .space-person strong .tz-verified-badge{inline-size:18px;block-size:18px}
+.space-people-panel .space-person small{
+ color:var(--color-text-muted,#73838a);font-size:.7rem;line-height:1.3;
+}
+.space-people-panel .space-person .btn{
+ width:100%;min-width:0;min-height:44px;padding:8px 9px;
+ border-radius:10px;font-size:.73rem;font-weight:750;
+ line-height:1.25;white-space:normal;overflow-wrap:anywhere;
+}
+.space-people-panel .space-person .btn:focus-visible{
+ outline:3px solid var(--color-primary,#159d86);outline-offset:2px;
+}
+.space-active-panel .space-person{
+ background:var(--color-surface,#fff);border-color:#3cb68b;
+}
+@media(max-width:400px){
+ .space-people-panel .space-person{padding:11px 7px;gap:8px}
+ .space-people-panel .space-person .btn{font-size:.7rem;padding:8px 6px}
+}

@@ -126,3 +126,11 @@ test("unified panel retains the preferred backdrop, viewport bounds and reduced 
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.space-speaking-wave i\{animation:none/);
  assert.doesNotThrow(()=>new Function(source.replace(/^import[\s\S]*?from\s+"[^"]+";\s*$/gm,"")));
 });
+
+test("speaker names do not render a bordered nameplate inside the speaker card",()=>{
+ const nameCss=css.slice(css.lastIndexOf("/* Speaker identity cards"));
+ assert.match(nameCss,/\.space-people-panel \.space-person strong \.tz-nameplate\{/);
+ assert.match(nameCss,/border:0!important/);
+ assert.match(nameCss,/background:transparent!important/);
+ assert.match(nameCss,/\.space-people-panel \.space-person \.btn:focus-visible/);
+});
