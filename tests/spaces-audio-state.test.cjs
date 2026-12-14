@@ -89,6 +89,6 @@ test("approved listener only turns on mic automatically after explicit microphon
   const fn=vm.runInNewContext("(function(d){const {state,supabase,success,leave,connectJoinedRoom,startPolling,alertStatus,audioStatus}=d;"+fragment+";return refreshSpeaking;})",{}, {timeout:1500})(deps);
   await fn();return calls[0];
  }
- assert.deepEqual(await run(true),{enableMic:true});
- assert.deepEqual(await run(false),{enableMic:false});
+ assert.deepEqual(JSON.parse(JSON.stringify(await run(true))),{enableMic:true});
+ assert.deepEqual(JSON.parse(JSON.stringify(await run(false))),{enableMic:false});
 });
