@@ -93,5 +93,5 @@ test("Operations Brain links to its real queue and exposes Live Space reports",(
  assert.ok(consoleClient.includes("dashboard.html?tab=operations&queue=spaces"));
  assert.ok(!consoleClient.includes("admin/spaces-reports.html"));
  assert.ok(liveSpaces.includes("earlier report is already in the review queue"));
- assert.ok(liveSpaces.includes("if(submit)submit.disabled=false;"));
+ assert.match(liveSpaces,/finally\s*\{\s*if\s*\(submit\)\s*submit\.disabled\s*=\s*false\s*;?\s*\}/);
 });
