@@ -555,7 +555,7 @@ async function startAudio({enableMic=false}={}){
    presenceInterval=setInterval(publishSpacePresence,12000);
  }
  $("spacePlayAudio").hidden=livekit.canPlaybackAudio===true;
- $("spacePlayAudio").textContent=q.get("mini")==="1?"▶ Tap to enable listening":"🔊 Enable sound";
+ $("spacePlayAudio").textContent="Enable sound";
  audioStatus(micError||("Audio connected as "+grant.role+". "+
   (state.desiredMic?"Microphone live. Everyone in this Space can hear you.":
   grant.role==="listener"?"You're listening. Ask the host to speak.":"Microphone off. Tap Mic to retry.")));

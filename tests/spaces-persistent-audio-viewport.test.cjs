@@ -94,7 +94,7 @@ test("site-wide dock controls the real popup without secretly acquiring audio",(
  assert.match(mini,/sendCommand\("leave"\)/);
  assert.match(mini,/audioReady===true/);
  assert.match(mini,/Audio tab is connected\. Open it and tap Enable sound/);
- assert.match(mini,/&mini=1&join=1&speak=/;
+ assert.match(mini,/&mini=1&join=1&speak=/);
  assert.match(mini,/aria-pressed/);
  assert.match(mini,/validPresence/);
  assert.doesNotMatch(mini,/getUserMedia\s*\(/);
