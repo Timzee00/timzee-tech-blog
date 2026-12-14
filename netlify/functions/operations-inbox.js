@@ -7,6 +7,8 @@ const MAX_PAGE=50;
 const SOURCES=Object.freeze({
   reports:{table:"content_reports",statusColumn:"status",status:"open",
     fields:"id,content_type,content_id,reason,created_at"},
+  spaces:{table:"spaces_reports",statusColumn:"review_status",status:"pending",
+    fields:"id,room_id,reason,created_at"},
   community:{table:"community_reports",statusColumn:"status",status:"pending",
     fields:"id,community_id,target_type,target_id,reason,created_at"},
   automod:{table:"community_auto_moderation",statusColumn:"state",status:"pending",
@@ -31,6 +33,7 @@ function sanitize(item,kind){
     targetId:clean(item.content_id||item.target_id,40),
     communityId:clean(item.community_id,40),
     createdAt:item.created_at||null};
+  if(kind==="spaces")return {...base,targetType:"Live Space",targetId:clean(item.room_id,40),reason:clean(item.reason,350)};
   if(kind==="automod")return {...base,riskScore:Math.max(0,Math.min(100,Number(item.risk_score)||0)),
     signals:(Array.isArray(item.signals)?item.signals:[]).slice(0,6).map(s=>clean(s,50))};
   return {...base,reason:clean(item.reason,350)};

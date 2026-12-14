@@ -48,5 +48,5 @@ test("interest recommendations reuse the feed and respect the existing recommend
  assert.match(src,/community_user_interests/);
  assert.match(src,/\.limit\(14\)/);
  const app=fs.readFileSync("assets/js/app.js","utf8");
- assert.match(app,/mountReaderHome\(state\.user,\{posts:state\.posts,categories:state\.categories\}\)/);
+ assert.match(app,/categoriesPromise\.then\(categories\s*=>[\s\S]*?mountReaderHome\(state\.user,\{posts:state\.posts,categories\}\)/);
 });

@@ -4,10 +4,11 @@ import {getSession,supabase} from "./supabase.js";
    always use existing server-side moderation policies; no direct table writes. */
 const $=id=>document.getElementById(id);
 const LABELS=Object.freeze({
-  reports:"Site reports",community:"Community reports",automod:"Spam signals"
+  reports:"Site reports",spaces:"Live Space reports",community:"Community reports",automod:"Spam signals"
 });
 const ACTIONS=Object.freeze({
   reports:[["resolve","Resolve report"],["dismiss","Dismiss report"]],
+  spaces:[["resolved","Mark reviewed"],["dismissed","Dismiss report"]],
   community:[["reviewed","Mark reviewed"],["dismissed","Dismiss report"]],
   automod:[["reviewed","Acknowledge signal"],["dismissed","Dismiss signal"]]
 });
@@ -115,6 +116,15 @@ async function takeAction(button){
   if(!Object.hasOwn(ACTIONS,kind)||!ACTIONS[kind].some(pair=>pair[0]===action)||
      !/^(?:[a-f0-9-]{36}|[1-9]\d*)$/i.test(String(id)))return;
   if(kind==="automod"&&!Number.isSafeInteger(Number(id)))return;
+  let spaceReviewNote="";
+  if(kind==="spaces"){
+    const note=window.prompt("Record why this Live Space report is being reviewed (20–2,000 characters):");
+    if(note===null){message("Review cancelled.");return;}
+    spaceReviewNote=note.trim();
+    if(spaceReviewNote.length<20||spaceReviewNote.length>2000){
+      message("Enter a review note between 20 and 2,000 characters.","error");return;
+    }
+  }
   const label=ACTIONS[kind].find(pair=>pair[0]===action)[1].toLowerCase();
   state.confirming=true;
   let approved=false;
@@ -142,6 +152,18 @@ async function takeAction(button){
       if(!response.ok||!payload?.auditRecorded)
         throw Error(payload?.error||"Could not confirm the audited report decision.");
       state.requestKeys.delete(key);
+    }else if(kind==="spaces"){
+      const token=await sessionToken();
+      const key=kind+":"+id+":"+action+":"+spaceReviewNote;
+      if(!state.requestKeys.has(key))state.requestKeys.set(key,crypto.randomUUID());
+      const response=await fetch("/.netlify/functions/space-report-review",{
+        method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+        body:JSON.stringify({reportId:id,resolution:action,reason:spaceReviewNote,requestId:state.requestKeys.get(key)})
+      });
+      const payload=await response.json().catch(()=>null);
+      if(!response.ok||!payload?.auditRecorded)
+        throw Error(payload?.error||"Could not confirm the audited Live Space review.");
+      state.requestKeys.delete(key);
     }else{
       const params=kind==="community"
         ?{p_report:id,p_resolution:action}
@@ -162,6 +184,11 @@ async function takeAction(button){
 export function mountOperationsTriage(){
   const tab=document.querySelector('.admin-nav button[data-tab="operations"]');
   if(!tab||!$("operationsTriageList"))return;
+  const requestedQueue=new URLSearchParams(window.location.search).get("queue");
+  if(Object.hasOwn(LABELS,requestedQueue)){
+    state.kind=requestedQueue;
+    if($("operationsTriageKind"))$("operationsTriageKind").value=requestedQueue;
+  }
   tab.addEventListener("click",()=>void load());
   $("operationsTriageRefresh")?.addEventListener("click",()=>void load());
   $("operationsTriageKind")?.addEventListener("change",event=>{

@@ -9,7 +9,7 @@ function view({role="host",connected=false,joined=true,expired=false,status="liv
  const elements=new Map();
  const $=id=>{
   if(!elements.has(id))elements.set(id,{
-   hidden:false,textContent:"",classList:{toggle(){}}
+   hidden:false,textContent:"",classList:{toggle(){}},setAttribute(){},removeAttribute(){}
   });
   return elements.get(id);
  };

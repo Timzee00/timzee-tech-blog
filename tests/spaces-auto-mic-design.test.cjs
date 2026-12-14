@@ -46,7 +46,7 @@ test("creator auto-joins own live Space, while listeners cannot escalate without
  assert.match(ui,/await supabase\.rpc\("spaces_join"/);
  assert.match(ui,/\["host","speaker"\]\.includes\(grant\.role\)/);
  assert.match(ui,/state\.role==="listener"&&self\?\.role==="speaker"/);
- assert.match(ui,/const restoreMic=state\.desiredMic\|\|state\.role==="listener"/);
+ assert.match(ui,/const restoreMic=state\.desiredMic\|\|\(state\.role==="listener"&&state\.micConsentGranted\)/);
  assert.match(ui,/state\.joining=true/);
  assert.match(ui,/await prepareMicrophone\(\)/);
  const code=ui.replace(/^import[\s\S]*?from\s+"[^"]+";\s*$/gm,"").replace(/^import\s+"[^"]+";\s*$/gm,"");
