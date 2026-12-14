@@ -895,7 +895,9 @@ $("spacePopout").addEventListener("click",()=>{
  audioStatus("Opening your audio tab. This tab will keep playing until the new tab confirms sound is ready.");
  handoffTimer=setTimeout(()=>{
   if(!handoffRequested)return;
-  handoffRequested=false;
+  // Keep the handoff pending after the timeout: a user may need to switch to
+  // the audio tab and tap Enable sound before the browser allows playback.
+  // The parent still owns audio, and a later audible-ready signal can finish it.
   audioStatus("The audio tab has not confirmed playback yet. Keep listening here, then open the audio tab and tap Enable sound if your browser asks.");
  },18000);
 });

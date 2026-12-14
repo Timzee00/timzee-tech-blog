@@ -70,6 +70,8 @@ test("persistent audio handoff never revokes shared membership while both tabs c
  assert.match(source,/handoffRequested=true/);
  assert.match(source,/info\.connected===true/);
  assert.match(source,/info\.audioReady===true/);
+ assert.match(source,/handoffRequested=true/);
+ assert.doesNotMatch(source,/handoffRequested=false;\s*audioStatus\("The audio tab has not confirmed playback yet/);
  assert.match(source,/audioReady:state\.livekit\.canPlaybackAudio===true/);
  assert.match(source,/void leave\(false\)/);
  assert.match(source,/Math\.abs\(Date\.now\(\)-command\.at\)>15000/);
@@ -79,7 +81,7 @@ test("persistent audio handoff never revokes shared membership while both tabs c
  assert.match(source,/publishSpacePresence\(\)/);
  assert.match(page,/target="timzee-space-audio"/);
  assert.match(page,/Keep audio while browsing/);
- assert.match(page,/tap ".*Enable sound.*" in that audio tab/);
+ assert.match(page,/tap .*Enable sound.*in that audio tab/);
  assert.match(source,/"Listen while browsing"/);
  assert.match(source,/space-popout-mode/);
 });
