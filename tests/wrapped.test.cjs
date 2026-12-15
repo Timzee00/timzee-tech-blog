@@ -1,0 +1,35 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "wrapped.html"), "utf8");
+const js = fs.readFileSync(path.join(root, "assets/js/wrapped.mjs"), "utf8");
+const css = fs.readFileSync(path.join(root, "assets/css/wrapped.css"), "utf8");
+const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261215120000_blipmood_wrapped_foundation.sql"), "utf8");
+
+test("Wrapped stays out of search indexing and has an explicit December 2027 release", () => {
+  assert.match(html, /noindex,nofollow/);
+  assert.match(js, /2027-12-15T00:00:00\+01:00/);
+  assert.match(html, /15 DECEMBER 2027/);
+});
+
+test("Wrapped story navigation is accessible and supports reduced motion", () => {
+  assert.match(html, /aria-label="Previous slide"/);
+  assert.match(html, /aria-label="Next slide"/);
+  assert.match(js, /ArrowRight/);
+  assert.match(js, /touchend/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});
+
+test("Wrapped data is served through an authenticated self-only RPC", () => {
+  assert.match(migration, /auth\.uid\(\)/);
+  assert.match(migration, /where user_id=v_user/);
+  assert.match(migration, /grant execute on function public\.get_my_blipmood_wrapped\(integer\) to authenticated/i);
+  assert.match(migration, /revoke all on private\.blipmood_yearly_wraps from public, anon, authenticated/i);
+});
+
+test("No private message or private-community content is captured", () => {
+  assert.doesNotMatch(migration, /direct_messages|private_messages|community_memberships/i);
+});
