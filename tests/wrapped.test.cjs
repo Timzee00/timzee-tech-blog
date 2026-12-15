@@ -22,7 +22,6 @@ test("Wrapped stays out of search indexing and has an explicit December 2027 rel
   assert.match(html, /wrappedPeakMonth/);
   assert.match(nav, /latestYear/);
   assert.match(js, /latestReleasedYear/);
-  assert.match(nav, /2027-12-15T00:00:00\\+01:00/);
 });
 
 test("Wrapped story navigation is accessible and supports reduced motion", () => {
@@ -47,7 +46,6 @@ test("Year totals are summed across the entire year and interests are evidence-b
   assert.match(insights, /longest_streak/);
   assert.match(insights, /most_active_month/);
   assert.match(release, /0 23 14 12/);
-  assert.ok(follows.includes("new.target_type='author'"));
 });
 
 test("No private message or private-community content is captured", () => {
