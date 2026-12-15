@@ -42,7 +42,7 @@ test("Wrapped data is served through an authenticated self-only RPC", () => {
 
 test("Year totals are summed across the entire year and interests are evidence-based", () => {
   assert.match(aggregation, /jsonb_object_agg\(m\.metric,m\.total\)/);
-  assert.match(aggregation, /top_interests/);
+  assert.match(insights, /top_interests/);
   assert.ok(follows.includes("new.target_type='author'"));
   assert.match(insights, /longest_streak/);
   assert.match(insights, /most_active_month/);
