@@ -11,6 +11,8 @@ const migration = fs.readFileSync(path.join(root, "supabase/migrations/202612151
 const nav = fs.readFileSync(path.join(root, "assets/js/nav.js"), "utf8");
 const aggregation = fs.readFileSync(path.join(root, "supabase/migrations/20261215101439_blipmood_wrapped_aggregation_hardening.sql"), "utf8");
 const follows = fs.readFileSync(path.join(root, "supabase/migrations/20261215101540_blipmood_wrapped_follow_metrics.sql"), "utf8");
+const insights = fs.readFileSync(path.join(root, "supabase/migrations/20261215101807_blipmood_wrapped_story_insights.sql"), "utf8");
+const release = fs.readFileSync(path.join(root, "supabase/migrations/20261215101958_blipmood_wrapped_midnight_release.sql"), "utf8");
 
 test("Wrapped stays out of search indexing and has an explicit December 2027 release", () => {
   assert.match(html, /noindex,nofollow/);
@@ -41,6 +43,10 @@ test("Wrapped data is served through an authenticated self-only RPC", () => {
 test("Year totals are summed across the entire year and interests are evidence-based", () => {
   assert.match(aggregation, /jsonb_object_agg\(m\.metric,m\.total\)/);
   assert.match(aggregation, /top_interests/);
+  assert.ok(follows.includes("new.target_type='author'"));
+  assert.match(insights, /longest_streak/);
+  assert.match(insights, /most_active_month/);
+  assert.match(release, /0 23 14 12/);
   assert.ok(follows.includes("new.target_type='author'"));
 });
 
