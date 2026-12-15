@@ -18,7 +18,8 @@ test("Wrapped stays out of search indexing and has an explicit December 2027 rel
   assert.match(html, /15 DECEMBER 2027/);
   assert.match(html, /wrappedLongestStreak/);
   assert.match(html, /wrappedPeakMonth/);
-  assert.ok(nav.includes("2027-12-15T00:00:00+01:00"));
+  assert.match(nav, /latestYear/);
+  assert.match(js, /latestReleasedYear/);
   assert.match(nav, /2027-12-15T00:00:00\\+01:00/);
 });
 
