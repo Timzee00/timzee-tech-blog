@@ -62,10 +62,14 @@ function showSlide(index) {
   document.getElementById("wrappedNext").disabled = activeSlide===slides.length-1;
 }
 function renderStats(metrics={}) {
+  metrics.active_days=payload?.active_days ?? 0;
   document.querySelectorAll("[data-metric]").forEach(node=>{
     const key=node.dataset.metric;
     node.textContent=formatMetric(metrics[key]);
   });
+  document.getElementById("wrappedLongestStreak").textContent=formatMetric(payload?.longest_streak)+" days";
+  document.getElementById("wrappedPeakMonth").textContent=safeText(payload?.most_active_month,"Not enough data");
+  document.getElementById("wrappedFavoriteFormat").textContent=safeText(payload?.favorite_format,"Not enough data");
   const coverageStart=payload?.coverage_start;
   const coverageEnd=payload?.coverage_end;
   const coverage=document.getElementById("wrappedCoverage");
