@@ -8,6 +8,7 @@ const steps=[
     "args": [
       "--test",
       "tests/aggregate-traffic.test.cjs",
+      "tests/wrapped.test.cjs",
       "tests/staff-workspace.test.cjs",
       "tests/blipmood-svg-icons.test.cjs",
       "tests/blipmood-auth-v7.test.cjs",
