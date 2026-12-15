@@ -247,15 +247,17 @@ function setupActiveNavLink() {
 // Desktop "More" dropdown: click to toggle, close on outside click/Escape.
 // On mobile this toggle is hidden by CSS and the menu renders inline instead.
 function setupWrappedNavLink() {
-  const releaseAt = new Date("2027-12-15T00:00:00+01:00");
-  if (Date.now() < releaseAt.getTime()) return;
+  const now = new Date();
+  const thisYearRelease = new Date(`${now.getFullYear()}-12-15T00:00:00+01:00`);
+  const latestYear = now >= thisYearRelease ? now.getFullYear()-1 : now.getFullYear()-2;
+  if (latestYear < 2026) return;
   const target = document.querySelector(".nav-more-menu") || document.querySelector(".nav-pill");
   if (!target || document.getElementById("wrappedNavLink")) return;
   const link = document.createElement("a");
   link.id = "wrappedNavLink";
-  link.href = "/wrapped.html";
-  link.textContent = "Wrapped 2026";
-  link.setAttribute("aria-label", "Open your Blipmood Wrapped 2026");
+  link.href = `/wrapped.html?year=${latestYear}`;
+  link.textContent = `Wrapped ${latestYear}`;
+  link.setAttribute("aria-label", `Open your Blipmood Wrapped ${latestYear}`);
   target.appendChild(link);
 }
 
