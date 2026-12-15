@@ -54,6 +54,8 @@ function showGate() {
   if(dateLabel) dateLabel.innerHTML = `15 DECEMBER ${WRAP_YEAR+1} <span>·</span> BLIPMOOD WRAPPED ${WRAP_YEAR}`;
   const yearLabel = document.getElementById("wrappedEditionYear");
   if(yearLabel) yearLabel.textContent = WRAP_YEAR;
+  const gateCopy = document.getElementById("wrappedGateCopy");
+  if(gateCopy) gateCopy.textContent = `We are collecting the moments that made your year on Blipmood. Your ${WRAP_YEAR} recap opens 15 December ${WRAP_YEAR+1}.`;
   gate.hidden = false;
   experience.hidden = true;
   updateCountdown();
