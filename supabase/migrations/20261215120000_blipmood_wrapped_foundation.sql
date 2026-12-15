@@ -13,7 +13,7 @@ create table if not exists private.blipmood_wrap_activity_daily (
     'likes_given','likes_received','followers_gained',
     'video_watch_seconds','content_completions'
   )),
-  dimension text,
+  dimension text not null default '',
   amount bigint not null default 0 check (amount >= 0),
   updated_at timestamptz not null default now(),
   primary key (user_id, activity_date, metric, dimension)
@@ -63,7 +63,7 @@ begin
     p_user_id,
     (coalesce(p_occurred_at, now()) at time zone 'Africa/Lagos')::date,
     p_metric,
-    nullif(left(coalesce(p_dimension, ''), 80), ''),
+    coalesce(nullif(left(coalesce(p_dimension, ''), 80), ''), ''),
     p_amount,
     now()
   )
@@ -136,13 +136,6 @@ begin
         new.last_watched_at
       );
     end if;
-    if v_video.id is not null and coalesce(array_length(v_video.tags,1),0) > 0 then
-      foreach v_tag in array v_video.tags loop
-        if length(trim(v_tag)) between 2 and 48 then
-          perform private.record_blipmood_wrap_activity(new.user_id,'content_completions',0,new.last_watched_at,lower(trim(v_tag)));
-        end if;
-      end loop;
-    end if;
   end if;
   return new;
 end;
@@ -185,7 +178,7 @@ for each row execute function private.capture_blipmood_wrap_activity();
 -- Backfill durable 2026 history that still exists. Expired Stories and pruned
 -- watch/profile-visit events are intentionally not reconstructed or guessed.
 insert into private.blipmood_wrap_activity_daily(user_id,activity_date,metric,dimension,amount)
-select user_id, (created_at at time zone 'Africa/Lagos')::date, metric, null, count(*)
+select user_id, (created_at at time zone 'Africa/Lagos')::date, metric, '', count(*)
 from (
   select author_id as user_id, created_at, 'posts_published'::text as metric
   from public.posts where coalesce(status,'published') in ('published','approved','active') and author_id is not null
