@@ -1,7 +1,12 @@
 import { supabase, getCurrentUser } from "./supabase.js";
 
-const RELEASE_AT = new Date("2027-12-15T00:00:00+01:00");
-const WRAP_YEAR = 2026;
+const today = new Date();
+const currentYearRelease = new Date(`${today.getFullYear()}-12-15T00:00:00+01:00`);
+const latestReleasedYear = today >= currentYearRelease ? today.getFullYear()-1 : today.getFullYear()-2;
+const requestedYear = Number(new URLSearchParams(window.location.search).get("year"));
+const WRAP_YEAR = Number.isInteger(requestedYear) && requestedYear >= 2026 && requestedYear <= Math.max(2026,latestReleasedYear)
+  ? requestedYear : Math.max(2026,latestReleasedYear);
+const RELEASE_AT = new Date(`${WRAP_YEAR+1}-12-15T00:00:00+01:00`);
 const numberFormat = new Intl.NumberFormat(undefined,{notation:"compact",maximumFractionDigits:1});
 const metricLabels = {
   posts_published:"Posts published",
@@ -44,6 +49,11 @@ function updateCountdown() {
   document.getElementById("countMinutes").textContent = String(minutes).padStart(2,"0");
 }
 function showGate() {
+  document.title = `Blipmood Wrapped ${WRAP_YEAR} — Your year, in your mood`;
+  const dateLabel = document.querySelector(".wrapped-gate-date");
+  if(dateLabel) dateLabel.innerHTML = `15 DECEMBER ${WRAP_YEAR+1} <span>·</span> BLIPMOOD WRAPPED ${WRAP_YEAR}`;
+  const yearLabel = document.getElementById("wrappedEditionYear");
+  if(yearLabel) yearLabel.textContent = WRAP_YEAR;
   gate.hidden = false;
   experience.hidden = true;
   updateCountdown();
@@ -112,6 +122,9 @@ function renderProfile() {
   }
 }
 function renderWrapped(data) {
+  document.title = `Blipmood Wrapped ${WRAP_YEAR} — Your year, in your mood`;
+  const yearLabel = document.getElementById("wrappedEditionYear");
+  if(yearLabel) yearLabel.textContent = WRAP_YEAR;
   payload=data || {};
   const metrics=payload.metrics || {};
   renderProfile();
@@ -164,7 +177,7 @@ function bindControls() {
     if(Math.abs(delta)>55) showSlide(activeSlide+(delta<0?1:-1));
   },{passive:true});
   document.getElementById("wrappedShare").addEventListener("click",async()=>{
-    const shareData={title:"My Blipmood Wrapped 2026",text:"Here's my year on Blipmood.",url:window.location.href};
+    const shareData={title:`My Blipmood Wrapped ${WRAP_YEAR}`,text:"Here's my year on Blipmood.",url:window.location.href};
     try {
       if(navigator.share) await navigator.share(shareData);
       else if(navigator.clipboard?.writeText) {await navigator.clipboard.writeText(shareData.url);setStatus("Wrapped link copied.");}
@@ -187,7 +200,7 @@ function downloadRecapCard() {
   ctx.fillStyle="#9fb1d2";ctx.font="700 20px system-ui";ctx.fillText("YOUR YEAR IN REVIEW",80,155);
   const name=safeText(profile?.display_name||profile?.username,"Your");
   ctx.fillStyle="#fff";ctx.font="800 72px system-ui";ctx.fillText(name.slice(0,22),80,290);
-  ctx.fillStyle="#59e0e3";ctx.font="800 90px system-ui";ctx.fillText("2026",80,390);
+  ctx.fillStyle="#59e0e3";ctx.font="800 90px system-ui";ctx.fillText(String(WRAP_YEAR),80,390);
   const metrics=payload?.metrics||{};
   const cards=[["POSTS",metrics.posts_published],["LIKES RECEIVED",metrics.likes_received],["COMMENTS",metrics.comments_written],["FOLLOWERS GAINED",metrics.followers_gained]];
   cards.forEach((item,index)=>{
@@ -199,7 +212,7 @@ function downloadRecapCard() {
   ctx.fillStyle="#b9c9e5";ctx.font="24px system-ui";ctx.fillText("Your world. Your mood.",80,1190);
   ctx.fillStyle="#6f86ad";ctx.font="18px system-ui";ctx.fillText("blipmood.netlify.app",80,1240);
   const link=document.createElement("a");
-  link.download="blipmood-wrapped-2026.png";link.href=canvas.toDataURL("image/png");link.click();
+  link.download=`blipmood-wrapped-${WRAP_YEAR}.png`;link.href=canvas.toDataURL("image/png");link.click();
   setStatus("Your Wrapped recap card has been saved.");
 }
 if(Date.now()<RELEASE_AT.getTime()) showGate();
