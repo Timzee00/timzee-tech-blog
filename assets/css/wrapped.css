@@ -57,3 +57,5 @@
 
 .wrapped-gate[hidden],.wrapped-experience[hidden]{display:none!important}
 .wrapped-login-link{display:inline-flex;margin:24px auto 0;padding:12px 18px;border-radius:999px;background:#57dce3;color:#06132d;text-decoration:none;font-size:12px;font-weight:850}.wrapped-login-link[hidden]{display:none}
+
+.wrapped-insight-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}.wrapped-insight-row span{flex:1;min-width:130px;border:1px solid #ffffff20;background:#ffffff0a;border-radius:12px;padding:10px 12px;color:#aebfdd;font-size:10px}.wrapped-insight-row strong{display:block;color:#fff;font-size:14px;margin-top:4px}
