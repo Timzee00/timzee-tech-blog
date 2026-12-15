@@ -246,6 +246,19 @@ function setupActiveNavLink() {
 
 // Desktop "More" dropdown: click to toggle, close on outside click/Escape.
 // On mobile this toggle is hidden by CSS and the menu renders inline instead.
+function setupWrappedNavLink() {
+  const releaseAt = new Date("2027-12-15T00:00:00+01:00");
+  if (Date.now() < releaseAt.getTime()) return;
+  const target = document.querySelector(".nav-more-menu") || document.querySelector(".nav-pill");
+  if (!target || document.getElementById("wrappedNavLink")) return;
+  const link = document.createElement("a");
+  link.id = "wrappedNavLink";
+  link.href = "/wrapped.html";
+  link.textContent = "Wrapped 2026";
+  link.setAttribute("aria-label", "Open your Blipmood Wrapped 2026");
+  target.appendChild(link);
+}
+
 function setupMoreDropdown() {
   document.querySelectorAll(".nav-more").forEach((wrap) => {
     const toggle = wrap.querySelector(".nav-more-toggle");
@@ -288,6 +301,7 @@ document.querySelectorAll(".header-actions .icon-btn").forEach(link => {
   link.appendChild(text);
 });
 setupActiveNavLink();
+setupWrappedNavLink();
 setupMoreDropdown();
 setupBottomTabBar(false);
 // Workspace routes need the actual chrome height, including wrapped tablet
