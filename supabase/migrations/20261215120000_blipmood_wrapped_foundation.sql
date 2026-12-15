@@ -197,6 +197,7 @@ from (
 ) source
 where created_at >= timestamptz '2026-01-01 00:00:00+01'
   and created_at < timestamptz '2027-01-01 00:00:00+01'
+  and exists (select 1 from auth.users u where u.id = source.user_id)
 group by user_id,(created_at at time zone 'Africa/Lagos')::date,metric
 on conflict (user_id,activity_date,metric,dimension) do nothing;
 
@@ -205,6 +206,7 @@ insert into private.blipmood_wrap_activity_daily(user_id,activity_date,metric,di
 select user_id, watched_on, 'video_watch_seconds', null, sum(watch_seconds)::bigint
 from public.video_watch_signals
 where watched_on >= date '2026-01-01' and watched_on < date '2027-01-01'
+  and exists (select 1 from auth.users u where u.id = video_watch_signals.user_id)
 group by user_id,watched_on
 on conflict (user_id,activity_date,metric,dimension) do nothing;
 
