@@ -203,7 +203,7 @@ on conflict (user_id,activity_date,metric,dimension) do nothing;
 
 -- Backfill video watch totals that have not yet been pruned.
 insert into private.blipmood_wrap_activity_daily(user_id,activity_date,metric,dimension,amount)
-select user_id, watched_on, 'video_watch_seconds', null, sum(watch_seconds)::bigint
+select user_id, watched_on, 'video_watch_seconds', '', sum(watch_seconds)::bigint
 from public.video_watch_signals
 where watched_on >= date '2026-01-01' and watched_on < date '2027-01-01'
   and exists (select 1 from auth.users u where u.id = video_watch_signals.user_id)
