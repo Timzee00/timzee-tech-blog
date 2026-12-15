@@ -7,10 +7,10 @@ const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "wrapped.html"), "utf8");
 const js = fs.readFileSync(path.join(root, "assets/js/wrapped.mjs"), "utf8");
 const css = fs.readFileSync(path.join(root, "assets/css/wrapped.css"), "utf8");
-const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261215120000_blipmood_wrapped_foundation.sql"), "utf8");
+const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261215101137_blipmood_wrapped_foundation.sql"), "utf8");
 const nav = fs.readFileSync(path.join(root, "assets/js/nav.js"), "utf8");
-const aggregation = fs.readFileSync(path.join(root, "supabase/migrations/20261215124500_blipmood_wrapped_aggregation_hardening.sql"), "utf8");
-const follows = fs.readFileSync(path.join(root, "supabase/migrations/20261215130000_blipmood_wrapped_follow_metrics.sql"), "utf8");
+const aggregation = fs.readFileSync(path.join(root, "supabase/migrations/20261215101439_blipmood_wrapped_aggregation_hardening.sql"), "utf8");
+const follows = fs.readFileSync(path.join(root, "supabase/migrations/20261215101540_blipmood_wrapped_follow_metrics.sql"), "utf8");
 
 test("Wrapped stays out of search indexing and has an explicit December 2027 release", () => {
   assert.match(html, /noindex,nofollow/);
