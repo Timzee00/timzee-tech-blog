@@ -124,7 +124,8 @@ function renderWrapped(data) {
 async function loadWrapped() {
   const user=getCurrentUser();
   if(!user) {
-    document.getElementById("wrappedGateCopy").textContent="Sign in to Blipmood to see your personal year in review. Your first Wrapped opens 15 December 2027.";
+    document.getElementById("wrappedGateCopy").textContent="Sign in to Blipmood to see your personal year in review.";
+    document.getElementById("wrappedLoginLink").hidden=false;
     return;
   }
   try {
