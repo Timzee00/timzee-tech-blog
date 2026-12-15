@@ -16,7 +16,7 @@ const release = fs.readFileSync(path.join(root, "supabase/migrations/20261215101
 
 test("Wrapped stays out of search indexing and has an explicit December 2027 release", () => {
   assert.match(html, /noindex,nofollow/);
-  assert.match(js, /2027-12-15T00:00:00\+01:00/);
+  assert.match(js, /WRAP_YEAR\+1\}-12-15T00:00:00\+01:00/);
   assert.match(html, /15 DECEMBER 2027/);
   assert.match(html, /wrappedLongestStreak/);
   assert.match(html, /wrappedPeakMonth/);
@@ -41,7 +41,7 @@ test("Wrapped data is served through an authenticated self-only RPC", () => {
 });
 
 test("Year totals are summed across the entire year and interests are evidence-based", () => {
-  assert.match(aggregation, /jsonb_object_agg\(m\.metric,m\.total\)/);
+  assert.match(insights, /jsonb_object_agg\(m\.metric,m\.total\)/);
   assert.match(insights, /top_interests/);
   assert.ok(follows.includes("new.target_type='author'"));
   assert.match(insights, /longest_streak/);
