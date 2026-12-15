@@ -9,6 +9,8 @@ const js = fs.readFileSync(path.join(root, "assets/js/wrapped.mjs"), "utf8");
 const css = fs.readFileSync(path.join(root, "assets/css/wrapped.css"), "utf8");
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261215120000_blipmood_wrapped_foundation.sql"), "utf8");
 const nav = fs.readFileSync(path.join(root, "assets/js/nav.js"), "utf8");
+const aggregation = fs.readFileSync(path.join(root, "supabase/migrations/20261215124500_blipmood_wrapped_aggregation_hardening.sql"), "utf8");
+const follows = fs.readFileSync(path.join(root, "supabase/migrations/20261215130000_blipmood_wrapped_follow_metrics.sql"), "utf8");
 
 test("Wrapped stays out of search indexing and has an explicit December 2027 release", () => {
   assert.match(html, /noindex,nofollow/);
@@ -31,6 +33,12 @@ test("Wrapped data is served through an authenticated self-only RPC", () => {
   assert.match(migration, /where user_id=v_user/);
   assert.match(migration, /grant execute on function public\.get_my_blipmood_wrapped\(integer\) to authenticated/i);
   assert.match(migration, /revoke all on private\.blipmood_yearly_wraps from public, anon, authenticated/i);
+});
+
+test("Year totals are summed across the entire year and interests are evidence-based", () => {
+  assert.match(aggregation, /jsonb_object_agg\(m\.metric,m\.total\)/);
+  assert.match(aggregation, /top_interests/);
+  assert.ok(follows.includes("new.target_type='author'"));
 });
 
 test("No private message or private-community content is captured", () => {
