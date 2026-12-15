@@ -8,11 +8,14 @@ const html = fs.readFileSync(path.join(root, "wrapped.html"), "utf8");
 const js = fs.readFileSync(path.join(root, "assets/js/wrapped.mjs"), "utf8");
 const css = fs.readFileSync(path.join(root, "assets/css/wrapped.css"), "utf8");
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261215120000_blipmood_wrapped_foundation.sql"), "utf8");
+const nav = fs.readFileSync(path.join(root, "assets/js/nav.js"), "utf8");
 
 test("Wrapped stays out of search indexing and has an explicit December 2027 release", () => {
   assert.match(html, /noindex,nofollow/);
   assert.match(js, /2027-12-15T00:00:00\+01:00/);
   assert.match(html, /15 DECEMBER 2027/);
+  assert.match(nav, /setupWrappedNavLink/);
+  assert.match(nav, /2027-12-15T00:00:00\\+01:00/);
 });
 
 test("Wrapped story navigation is accessible and supports reduced motion", () => {
