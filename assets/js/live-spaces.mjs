@@ -502,6 +502,7 @@ async function startAudio({enableMic=false}={}){
   renderPeople();
  });
  livekit.on(sdk.RoomEvent.DataReceived,(payload,participant,kind,topic)=>{
+  if(topic==="gifts"&&payload.byteLength<=256){try{const data=JSON.parse(new TextDecoder().decode(payload));if(data?.type==="gift")window.dispatchEvent(new CustomEvent("blipmood:gift-received",{detail:{giftId:String(data.giftId||""),sender:state.profiles.get(String(participant?.identity||"").replace(/^u_/,""))?.username||"A listener"}}))}catch{}return}
   if(topic!=="reactions"||payload.byteLength>128)return;
   try{
    const data=JSON.parse(new TextDecoder().decode(payload));
@@ -781,6 +782,7 @@ async function react(symbol){
   $("reactionNotice").textContent=symbol+" Sent";
  }catch(error){alertStatus("Reaction unavailable on this connection.","error")}
 }
+window.addEventListener("blipmood:gift-send",async e=>{if(state.joined&&state.livekit){try{await state.livekit.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({type:"gift",giftId:e.detail.giftId})),{reliable:true,topic:"gifts"})}catch{}}});
 async function init(){
  await loadAudioCapabilities();
  state.user=await getCurrentUser().catch(()=>null);

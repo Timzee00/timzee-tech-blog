@@ -25,6 +25,18 @@ for (const entry of await readdir(root)) {
 for (const directory of ["assets", "admin", "author", "moderator", "super"]) {
   await cp(resolve(root, directory), resolve(output, directory), { recursive: true });
 }
+// Preview transport: gift media is stored base64-encoded on this branch
+// (connector cannot push binaries); decode into dist and drop the .b64 files.
+for (const dir of ["assets/gifts", "assets/gifts/thumbs"]) {
+  try {
+    for (const name of await readdir(resolve(output, dir))) {
+      if (!name.endsWith(".b64")) continue;
+      const encoded = await readFile(resolve(output, dir, name), "utf8");
+      await writeFile(resolve(output, dir, name.slice(0, -4)), Buffer.from(encoded, "base64"));
+      await rm(resolve(output, dir, name));
+    }
+  } catch {}
+}
 await mkdir(resolve(output, "assets/vendor"), { recursive: true });
 // DOMPurify's distributed module is unminified. Ship an optimized ESM
 // build while preserving the separate license and its exported API.
