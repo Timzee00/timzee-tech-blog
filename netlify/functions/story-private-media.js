@@ -1,5 +1,6 @@
 const {createClient}=require("@supabase/supabase-js");
 const {parseJsonObject}=require("./_lib/request.js");
+const {getUserWithTrustedRole}=require("./_lib/auth-role.js");
 const BUCKET="story-private-media",PREFIX=BUCKET+"/",TTL=300;
 const respond=(statusCode,body)=>({statusCode,headers:{
  "Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store",
@@ -18,8 +19,8 @@ exports.handler=async event=>{
  if(!url||!key)return respond(503,{error:"Private media is not configured."});
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  try{
-   const {data:identity,error:authError}=await db.auth.getUser(token);
-   if(authError||!identity?.user?.id)return respond(401,{error:"Session expired."});
+   const identity=await getUserWithTrustedRole(db,token);
+   if(identity.error)return respond(403,{error:"Active account required."});
    const user=identity.user;
    const {data:story,error}=await db.from("stories")
       .select("id,user_id,visibility,media_url,music_url,expires_at")

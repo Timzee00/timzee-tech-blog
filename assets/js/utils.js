@@ -139,9 +139,9 @@ export function formatRichText(text) {
     output = output.replace(/\*(.+?)\*/g, "<em>$1</em>");
     output = output.replace(/`([^`]+)`/g, "<code>$1</code>");
     output = output.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
-      const safeUrl = url.startsWith("http://") || url.startsWith("https://") ? url : "";
+      const safeUrl = safeHttpUrl(url, { allowRelative: false });
       if (!safeUrl) return label;
-      return `<a href="${safeUrl}" target="_blank" rel="noopener">${label}</a>`;
+      return `<a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
     });
     return output;
   };
@@ -262,14 +262,28 @@ export function deriveLevel(points = 0) {
 }
 
 // ----- Security & Debug helpers -----
-export function isSafeUrl(url) {
-  if (!url || typeof url !== "string") return false;
+export function safeHttpUrl(url, { allowRelative = true } = {}) {
+  if (!url || typeof url !== "string") return "";
+  const value = url.trim();
+  // Reject attribute breakouts, controls, backslash tricks and protocol-relative
+  // URLs before parsing. URL parsing alone would happily preserve a quote in a
+  // path, which is unsafe when callers interpolate into href/src attributes.
+  if (!value || value.length > 2048 || /[\u0000-\u0020\u007f"'<>`\\]/.test(value) ||
+      value.startsWith("//")) return "";
+  const relative = value.startsWith("/") || value.startsWith("./") || value.startsWith("../");
+  if (relative && !allowRelative) return "";
   try {
-    const u = new URL(url, window.location.origin);
-    return (u.protocol === "http:" || u.protocol === "https:") || url.startsWith("/");
-  } catch (e) {
-    return false;
+    const base = typeof window !== "undefined" ? window.location.origin : "https://blipmood.netlify.app";
+    const parsed = new URL(value, base);
+    if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) return "";
+    return relative ? parsed.pathname + parsed.search + parsed.hash : parsed.href;
+  } catch {
+    return "";
   }
+}
+
+export function isSafeUrl(url) {
+  return Boolean(safeHttpUrl(url));
 }
 
 export function sanitizeHTML(html) {

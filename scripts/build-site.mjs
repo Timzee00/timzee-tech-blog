@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
 import { injectSiteShell } from "./inject-site-shell.mjs";
 import { injectSocialDefaults } from "./inject-social-meta.mjs";
 import { previewIndexingHeaders } from "./preview-indexing.mjs";
@@ -25,8 +25,9 @@ for (const entry of await readdir(root)) {
 for (const directory of ["assets", "admin", "author", "moderator", "super"]) {
   await cp(resolve(root, directory), resolve(output, directory), { recursive: true });
 }
-// Preview transport: gift media is stored base64-encoded on this branch
-// (connector cannot push binaries); decode into dist and drop the .b64 files.
+// Gift media may be stored base64-encoded in Git (connector cannot push
+// binaries); decode into dist and drop the .b64 files. No-op when the real
+// binaries are present locally.
 for (const dir of ["assets/gifts", "assets/gifts/thumbs"]) {
   try {
     for (const name of await readdir(resolve(output, dir))) {
@@ -62,6 +63,22 @@ await build({
   outdir: resolve(output, "assets/css"), legalComments: "none"
 });
 
+// Minify first-party JS/MJS whitespace+syntax only. Identifier minification is
+// deliberately off: some classic scripts expose globals used by inline handlers.
+async function minifyFirstPartyScripts() {
+  const scriptFiles = (await filesIn(resolve(output, "assets")))
+    .filter(path => /\.(?:js|mjs)$/i.test(path) && !path.includes("/assets/vendor/"));
+  for (const file of scriptFiles) {
+    const source = await readFile(file, "utf8");
+    const result = await transform(source, {
+      loader: "js", target: "es2022",
+      minifyWhitespace: true, minifySyntax: true, minifyIdentifiers: false,
+      legalComments: "none"
+    });
+    await writeFile(file, result.code);
+  }
+}
+
 async function filesIn(directory) {
   const files = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -70,6 +87,7 @@ async function filesIn(directory) {
   }
   return files.sort();
 }
+await minifyFirstPartyScripts();
 const files = await filesIn(output);
 // Netlify deploy-preview/branch-deploy share CDN routes but should not compete
 // with production in search results. Production and local builds are unchanged.

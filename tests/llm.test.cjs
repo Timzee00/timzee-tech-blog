@@ -2,7 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadHandler, event } = require("./helpers.cjs");
 const request = { messages: [{ role: "user", content: "hello" }] };
-const database = limit => ({ auth: { getUser: async () => ({ data: { user: { id: "actor" } } }) }, rpc: async () => limit });
+const database = limit => ({ auth: { getUser: async () => ({ data: { user: { id: "actor" } } }) }, rpc: async () => limit,
+  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role: "user", account_status: "active" }, error: null }) }) }) }) });
 
 test("AI access requires authentication and a positive rate-limit decision", async () => {
   for (const [limit, status] of [[{ data: { allowed: false, retry_after: 30 } }, 429], [{ data: {} }, 503], [{ error: { message: "offline" } }, 503]]) {

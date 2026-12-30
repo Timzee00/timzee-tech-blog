@@ -8,7 +8,7 @@ test('gift catalogue prices and receiver split',async()=>{
 });
 test('spaces gift UI and broadcast hook',()=>{
  const html=fs.readFileSync('spaces.html','utf8'),js=fs.readFileSync('assets/js/live-spaces.mjs','utf8');
- assert.match(html,/giftGrid/);assert.match(html,/Demo prototype/);assert.match(html,/giftSend/);assert.match(html,/giftHistory/);assert.match(html,/giftTopup/);
+ assert.match(html,/giftGrid/);assert.match(html,/Demo only/);assert.match(html,/giftSend/);assert.match(html,/giftHistory/);assert.match(html,/giftTopup/);
  assert.match(js,/topic:"gifts"/);assert.match(js,/blipmood:gift-received/);
 });
 test('migration has RLS and atomic RPC',()=>{

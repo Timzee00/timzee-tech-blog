@@ -2,6 +2,7 @@
 const crypto=require("node:crypto");
 const {createClient}=require("@supabase/supabase-js");
 const {validateSubscription,validVapidPair}=require("./_lib/web-push.cjs");
+const {getUserWithTrustedRole}=require("./_lib/auth-role.js");
 const json=(statusCode,payload)=>({statusCode,headers:{"content-type":"application/json","cache-control":"no-store"},body:JSON.stringify(payload)});
 exports.handler=async event=>{
  const method=String(event.httpMethod||"").toUpperCase();
@@ -25,11 +26,9 @@ exports.handler=async event=>{
  const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!key)return json(503,{error:"Notification service is unavailable"});
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:auth,error:authError}=await db.auth.getUser(token);
- if(authError||!auth?.user?.id)return json(401,{error:"Session expired. Sign in again."});
- const userId=auth.user.id;
- const {data:profile,error:profileError}=await db.from("profiles").select("account_status").eq("id",userId).maybeSingle();
- if(profileError||profile?.account_status!=="active")return json(403,{error:"Account is not active"});
+ const actor=await getUserWithTrustedRole(db,token);
+ if(actor.error)return json(403,{error:"Account is not active"});
+ const userId=actor.user.id;
  if(method==="GET"){
    const {data,error}=await db.from("web_push_subscriptions")
     .select("id").eq("user_id",userId).eq("endpoint_hash",endpointHashForCheck)

@@ -18,6 +18,7 @@ import {
   getQueryParam,
   deriveLevel,
   isSafeUrl,
+  safeHttpUrl,
   extractErrorMessage,
   reportAppError
 } from "./utils.js";
@@ -274,12 +275,11 @@ function renderProfileAbout() {
     items.push(`<div class="about-item"><span>Location</span>${escapeHTML(location)}</div>`);
   }
   if (website) {
-    const safeUrl = website.startsWith("http://") || website.startsWith("https://")
-      ? website
-      : `https://${website}`;
-    if (safeUrl.startsWith("http://") || safeUrl.startsWith("https://")) {
+    const candidate = /^https?:\/\//i.test(website) ? website : `https://${website}`;
+    const safeUrl = safeHttpUrl(candidate, { allowRelative: false });
+    if (safeUrl) {
       items.push(
-        `<div class="about-item"><span>Website</span><a href="${safeUrl}" target="_blank" rel="noopener">${escapeHTML(website)}</a></div>`
+        `<div class="about-item"><span>Website</span><a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHTML(website)}</a></div>`
       );
     }
   }

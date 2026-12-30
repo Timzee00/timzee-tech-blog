@@ -5,6 +5,7 @@
  */
 const { createClient } = require("@supabase/supabase-js");
 const { parseJsonObject } = require("./_lib/request.js");
+const { getUserWithTrustedRole } = require("./_lib/auth-role.js");
 
 const MAX_CONTEXT_MESSAGES = 30;
 const MAX_CONTEXT_CHARS = 1200;
@@ -54,9 +55,9 @@ exports.handler = async event => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 
-  const { data: authData, error: authError } = await db.auth.getUser(token);
-  const user = authData?.user;
-  if (authError || !user) return response({ error: "Session expired. Sign in again." }, 401);
+  const actor = await getUserWithTrustedRole(db, token);
+  if (actor.error) return response({ error: "Active account required." }, 403);
+  const user = actor.user;
 
   const { data: source, error: sourceError } = await db.from("direct_messages")
     .select("id,thread_id,sender_id,recipient_id,body,reply_to,is_blip,created_at")

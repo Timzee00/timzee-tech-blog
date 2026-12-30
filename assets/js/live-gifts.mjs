@@ -59,7 +59,7 @@ export function sendGift(gift=selected,qty=quantity){
  if(balance<total){$("giftNotice").textContent="Not enough demo QB — tap Top up demo to add 10,000 QB.";$("giftTopup")?.focus();render();return false}
  balance-=total;hostEarned+=receiverQb(gift)*qty;
  history.unshift({thumb:gift.thumb,text:"You sent "+gift.name+" ×"+qty,meta:"Host receives "+fmt(receiverQb(gift)*qty)+" QB",amount:"-"+fmt(total)+" QB"});
- $("giftNotice").textContent=gift.name+" ×"+qty+" sent · host receives "+fmt(receiverQb(gift)*qty)+" QB (₦"+fmt(receiverQb(gift)*qty)+")";
+ $("giftNotice").textContent=gift.name+" ×"+qty+" sent · host receives "+fmt(receiverQb(gift)*qty)+" QB (demo)";
  window.dispatchEvent(new CustomEvent("blipmood:gift-send",{detail:{giftId:gift.id,qb:total,quantity:qty}}));
  enqueueGift(gift.id,"You",qty);render();return true;
 }
@@ -69,7 +69,7 @@ function init(){
   const b=document.createElement("button");b.type="button";b.className="gift-card";b.dataset.gift=gift.id;b.setAttribute("role","option");
   b.innerHTML='<span class="gift-thumb"><img alt="" loading="lazy"></span><strong></strong><span class="gift-price"></span><small></small>';
   b.querySelector("img").src=gift.thumb;b.querySelector("strong").textContent=gift.name;
-  b.querySelector(".gift-price").textContent=fmt(gift.qb)+" QB · ₦"+fmt(gift.qb);
+  b.querySelector(".gift-price").textContent=fmt(gift.qb)+" QB";
   b.querySelector("small").textContent="Host gets "+fmt(receiverQb(gift))+" QB";
   b.addEventListener("click",()=>{selected=gift;render();$("giftNotice").textContent=gift.name+" selected — choose quantity and send."});
   grid.append(b);

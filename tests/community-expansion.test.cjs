@@ -51,7 +51,7 @@ test("private forum images never depend on public buckets",()=>{
  assert.match(sql,/public=false/);
  assert.match(sql,/community_media_owner_guard/);
  assert.match(sql,/forum_reply_media_guard/);
- assert.match(signer,/db\.auth\.getUser\(token\)/);
+ assert.match(signer,/getUserWithTrustedRole\(db,token\)/);
  assert.match(signer,/community_members/);
  assert.match(signer,/createSignedUrl\(path,TTL\)/);
  assert.match(ui,/hydratePrivateForumMedia/);

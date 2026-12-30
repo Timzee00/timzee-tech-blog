@@ -1,5 +1,6 @@
 const { parseJsonObject } = require("./_lib/request.js");
 const { createClient } = require("@supabase/supabase-js");
+const { getUserWithTrustedRole } = require("./_lib/auth-role.js");
 
 const CHAT_BUCKET = "chat-media";
 const CHAT_PREFIX = "direct-messages/";
@@ -68,11 +69,9 @@ exports.handler = async (event) => {
   });
 
   try {
-    const { data: userData, error: userError } = await supabase.auth.getUser(accessToken);
-    const user = userData?.user;
-    if (userError || !user) {
-      return jsonResponse(401, { error: "Your session is invalid or expired." });
-    }
+    const actor = await getUserWithTrustedRole(supabase, accessToken);
+    if (actor.error) return jsonResponse(403, { error: "Active account required." });
+    const user = actor.user;
 
     const ownerId = path.split("/")[1] || "";
     let authorized = ownerId === user.id;

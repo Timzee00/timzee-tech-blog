@@ -29,6 +29,7 @@ import {
   normalizeTags,
   deriveLevel,
   isSafeUrl,
+  safeHttpUrl,
   extractErrorMessage,
   reportAppError
 } from "./utils.js";
@@ -259,7 +260,7 @@ function showLoadingPlaceholders() {
   ];
   placeholders.forEach(({ id, message }) => {
     const element = document.getElementById(id);
-    if (element) {
+    if (element && !element.querySelector(".feed-skeleton")) {
       element.innerHTML = `<div class="callout">${escapeHTML(message)}</div>`;
     }
   });
@@ -449,6 +450,7 @@ function renderLists() {
     .filter(post=>state.activeCategory==="all"||post.category_id===state.activeCategory)
     .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
 
+  latestTarget.setAttribute("aria-busy", "false");
   latestTarget.innerHTML = filtered.map((post) => buildPostCard(post, false)).join("");
   if (!filtered.length) {
     if (state.searchTerm || state.activeTags.length) {
@@ -904,12 +906,12 @@ function renderLeaderboard() {
     .map((profile) => {
       const name = profile.username || "Member";
       const defaultAvatar = "/assets/img/avatar-placeholder.svg";
-      const avatar = isSafeUrl(profile.avatar_url) ? profile.avatar_url : defaultAvatar;
+      const avatar = safeHttpUrl(profile.avatar_url) || defaultAvatar;
       const points = profile.annual_score ?? 0;
       const level = profile.level || deriveLevel(profile.points || 0).label;
       return `
         <div class="leaderboard-item">
-          <a href="profile.html?id=${encodeURIComponent(profile.id || '')}" aria-label="View profile"><img src="${avatar}" alt="member avatar" width="48" height="48" loading="lazy" decoding="async" fetchpriority="low"></a>
+          <a href="profile.html?id=${encodeURIComponent(profile.id || '')}" aria-label="View profile"><img src="${escapeHTML(avatar)}" alt="member avatar" width="48" height="48" loading="lazy" decoding="async" fetchpriority="low"></a>
           <div>
             <div><strong>${verifiedName(name,profile,{compact:true})}</strong></div>
             <div class="leaderboard-meta">
@@ -1191,9 +1193,9 @@ async function boot() {
   if(state.user?.id){
     // Personalized reader modules use the resolved category data without
     // delaying the public feed or the rest of the shared page shell.
-    void categoriesPromise.then(categories =>
+    void categoriesPromise.then(() =>
       import("./reader-home.mjs").then(({mountReaderHome})=>
-        mountReaderHome(state.user,{posts:state.posts,categories})
+        mountReaderHome(state.user,{posts:state.posts,categories:state.categories})
       )
     ).catch(error=>console.warn("Reader home unavailable:",error));
   }
@@ -1226,6 +1228,7 @@ boot().catch((error) => {
   const message = extractErrorMessage(error, "Failed to load data.");
   const latest = document.getElementById("latestPosts");
   if (latest) {
-    latest.innerHTML = `<div class="callout">${escapeHTML(message)}</div>`;
+    latest.setAttribute("aria-busy", "false");
+    latest.innerHTML = `<div class="callout" role="alert">${escapeHTML(message)} <button class="btn ghost" type="button" onclick="location.reload()">Retry</button></div>`;
   }
 });
