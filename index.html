@@ -167,7 +167,12 @@
                 <button class="btn ghost" id="tagClearBtn" type="button">Clear filters</button>
               </div>
             </div></details>
-            <div id="latestPosts" class="post-list" aria-live="polite" aria-busy="false"></div>
+            <div id="latestPosts" class="post-list" aria-live="polite" aria-busy="true">
+              <div class="post-card feed-skeleton" aria-hidden="true"><div class="skeleton" style="height:18px;width:42%"></div><div class="skeleton" style="height:28px;width:88%;margin-top:14px"></div><div class="skeleton" style="height:16px;width:70%;margin-top:10px"></div></div>
+              <div class="post-card feed-skeleton" aria-hidden="true"><div class="skeleton" style="height:18px;width:36%"></div><div class="skeleton" style="height:28px;width:82%;margin-top:14px"></div><div class="skeleton" style="height:16px;width:64%;margin-top:10px"></div></div>
+              <div class="post-card feed-skeleton" aria-hidden="true"><div class="skeleton" style="height:18px;width:40%"></div><div class="skeleton" style="height:28px;width:90%;margin-top:14px"></div><div class="skeleton" style="height:16px;width:72%;margin-top:10px"></div></div>
+            </div>
+            <noscript><p class="callout">Enable JavaScript to load the Blipmood feed, or explore <a href="discussion.html">discussions</a> and <a href="videos.html">videos</a>.</p></noscript>
             <button type="button" class="btn ghost" id="loadMorePostsBtn" hidden>Show 9 more</button>
             <p id="loadMorePostsStatus" role="status" aria-live="polite"></p>
           </div>

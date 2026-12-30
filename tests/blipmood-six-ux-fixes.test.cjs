@@ -150,6 +150,13 @@ test("push server checks belong to the signed-in account and never reveal privat
     if(name==="node:crypto")return {};
     if(name==="@supabase/supabase-js")return {createClient:()=>database};
     if(name==="./_lib/web-push.cjs")return {validVapidPair:()=>true};
+    if(name==="./_lib/auth-role.js")return {getUserWithTrustedRole:async(db,token)=>{
+     const {data,error}=await db.auth.getUser(token);
+     if(error||!data?.user)return {error:"Invalid auth token."};
+     const profile=await db.from("profiles").select("role,account_status").eq("id",data.user.id).maybeSingle();
+     if(profile.error||profile.data?.account_status!=="active")return {error:"Account is not active."};
+     return {user:data.user,role:profile.data.role||"user"};
+    }};
     throw Error("Unexpected import "+name);
    }
   },{timeout:1500});

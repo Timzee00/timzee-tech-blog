@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#081e29"><meta name="description" content="Host, discover, and join live technology conversations.">
 <title>Live Spaces · Blipmood</title>
-<link rel="stylesheet" href="assets/css/styles.css"><link rel="stylesheet" href="assets/css/spaces-workspaces.css"><link rel="stylesheet" href="assets/css/live-spaces.css">
+<link rel="stylesheet" href="assets/css/styles.css"><link rel="stylesheet" href="assets/css/spaces-workspaces.css"><link rel="stylesheet" href="assets/css/live-spaces.css"><link rel="stylesheet" href="assets/css/live-gifts.css">
 <script defer src="assets/js/theme-init.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/livekit-client@2.22.2/dist/livekit-client.umd.min.js" crossorigin="anonymous"></script>
 </head><body>
@@ -119,6 +119,17 @@
  </section>
  <p class="space-popout-help">“Keep audio while browsing” opens a separate Space window that owns your audio connection. Once connected, you can navigate Blipmood in this tab and use the mini-player to mute or leave. Keep the audio window open; some mobile browsers may suspend background audio.</p>
 <div class="space-reactions" aria-label="Reactions"><button data-react="🔥" type="button">🔥</button><button data-react="😂" type="button">😂</button><button data-react="👏" type="button">👏</button><button data-react="🙌" type="button">🙌</button><button data-react="💯" type="button">💯</button><span id="reactionNotice" role="status" aria-live="polite"></span></div>
+<section class="gift-panel" aria-labelledby="giftTitle">
+<div class="gift-head"><div><span class="gift-eyebrow">LIVE GIFTS · DEMO</span><h3 id="giftTitle">Send a live gift</h3><p>Demo only — no real money, no earnings yet.</p></div>
+<div class="gift-wallet"><div><small>Your balance</small><strong id="giftBalance"></strong></div><div><small>Host earnings</small><strong id="giftHostEarned"></strong></div><div class="gift-wallet-actions"><button id="giftTopup" class="gift-topup" type="button">+ Top up demo</button><button id="giftReset" class="gift-reset" type="button">Reset</button></div></div></div>
+<div id="giftGrid" class="gift-grid" role="listbox" aria-label="Choose a gift"></div>
+<div class="gift-confirm"><div class="gift-selected"><img id="giftSelectedThumb" alt=""><div><small>Selected gift</small><strong id="giftSelectedName"></strong><span id="giftSelectedMeta"></span></div></div>
+<div class="gift-qty" aria-label="Quantity"><button type="button" data-qty="1">×1</button><button type="button" data-qty="5">×5</button><button type="button" data-qty="10">×10</button></div>
+<button id="giftSend" class="gift-send" type="button">Send gift</button></div>
+<p id="giftNotice" class="gift-notice" role="status" aria-live="polite">Pick a gift, choose quantity, then send.</p>
+<div class="gift-history-wrap"><div class="gift-history-head"><strong>Gift activity</strong><span id="giftQueue"></span></div><ul id="giftHistory" class="gift-history"><li class="gift-empty">No gifts sent yet in this demo.</li></ul></div>
+</section>
+<div id="giftOverlay" class="gift-overlay" hidden><canvas id="giftCanvas" width="360" height="640"></canvas><video id="giftVideo" muted playsinline hidden></video><div id="giftBanner" class="gift-banner"></div></div>
 <section id="spaceHostPanel" hidden><h3>Speaking requests</h3><div id="spaceRequests" class="studio-stack"></div>
 <h3>Invite a listener</h3><form id="spaceInviteForm" class="studio-form">
 <label>Exact username<input name="username" pattern="[A-Za-z0-9_.]{3,32}" maxlength="32" required></label><button type="submit" class="btn ghost">Invite</button></form>
@@ -136,4 +147,4 @@
   </div>
  </form>
 </dialog>
-</main><script type="module" src="assets/js/live-spaces.mjs"></script></body></html>
+</main><script type="module" src="assets/js/live-spaces.mjs"></script><script type="module" src="assets/js/live-gifts.mjs"></script></body></html>

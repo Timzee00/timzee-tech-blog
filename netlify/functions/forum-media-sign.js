@@ -1,5 +1,6 @@
 const {createClient}=require("@supabase/supabase-js");
 const {parseJsonObject}=require("./_lib/request.js");
+const {getUserWithTrustedRole}=require("./_lib/auth-role.js");
 const BUCKET="forum-private-media",TTL=180;
 const validId=x=>typeof x==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(x);
 const respond=(statusCode,body)=>({statusCode,headers:{
@@ -21,8 +22,8 @@ exports.handler=async event=>{
  if(!url||!key)return respond(503,{error:"Media service unavailable."});
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  try{
-  const {data:identity,error:authError}=await db.auth.getUser(token);
-  if(authError||!identity?.user?.id)return respond(401,{error:"Session expired."});
+  const identity=await getUserWithTrustedRole(db,token);
+  if(identity.error)return respond(403,{error:"Active account required."});
   const actor=identity.user.id;
   let thread=null,source=null,owner=null,replyStatus="published";
   if(kind==="thread"||kind==="gallery"){

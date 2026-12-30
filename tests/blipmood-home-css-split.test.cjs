@@ -37,7 +37,7 @@ test("homepage-only CSS bundle is compiled, versioned and doesn't replace shared
 test("guest homepage does not eagerly download personalized reader modules",()=>{
  const app=read("assets/js/app.js");
  assert.doesNotMatch(app,/^import \{mountReaderHome\} from "\.\/reader-home\.mjs";/m);
- assert.match(app,/if\(state\.user\?\.id\)\{\s*\/\/ No reader-personalization/);
+ assert.match(app,/if\(state\.user\?\.id\)\{\s*\/\/ Personalized reader modules/);
  assert.match(app,/import\("\.\/reader-home\.mjs"\)\.then\(\(\{mountReaderHome\}\)=>/);
  assert.match(app,/mountReaderHome\(state\.user,\{posts:state\.posts,categories:state\.categories\}\)/);
 });

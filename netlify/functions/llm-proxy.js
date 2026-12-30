@@ -6,6 +6,7 @@
  */
 const { createClient } = require("@supabase/supabase-js");
 const { parseJsonObject } = require("./_lib/request.js");
+const { getUserWithTrustedRole } = require("./_lib/auth-role.js");
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_MESSAGES = 40;
@@ -125,10 +126,9 @@ exports.handler = async (event) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 
-  const { data: authData, error: authError } = await supabase.auth.getUser(token);
-  if (authError || !authData?.user) {
-    return jsonResponse({ error: "Invalid or expired auth token." }, 401);
-  }
+  const actor = await getUserWithTrustedRole(supabase, token);
+  if (actor.error) return jsonResponse({ error: "Active account required." }, 403);
+  const authData = { user: actor.user };
 
   // Authenticated diagnostic. Never return values, lengths, names of secret
   // keys, or provider error bodies. Function-scoped env vars only.

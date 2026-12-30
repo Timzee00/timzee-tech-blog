@@ -24,7 +24,8 @@ test("push is server signed, encrypted, RLS secured and disabled until configure
  const lib=read("netlify/functions/_lib/web-push.cjs");
  const sql=read("supabase/migrations/20261024190000_secure_web_push_delivery.sql");
  const toml=read("netlify.toml");
- assert.match(api,/auth\.getUser\(token\)/);
+ assert.match(api,/getUserWithTrustedRole\(db,token\)/);
+ assert.match(read("netlify/functions/_lib/auth-role.js"),/auth\.getUser\(token\)/);
  assert.match(api,/validateSubscription\(payload\.subscription\)/);
  assert.match(api,/PUSH_ENABLED/);
  assert.match(deliver,/claim_web_push_deliveries/);

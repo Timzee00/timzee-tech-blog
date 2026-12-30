@@ -20,6 +20,9 @@ function signer({actor=VIEWER,accepted=false,expires=Date.now()+600000,visibilit
   auth:{getUser:async token=>token==='valid'
     ?{data:{user:{id:actor}},error:null}:{data:{user:null},error:{message:'bad'}}},
   from(table){
+    if(table==='profiles')return {
+      select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'user',account_status:'active'},error:null})})})
+    };
     if(table==='stories')return {
       select:()=>({eq:()=>({maybeSingle:async()=>({data:story,error:null})})})
     };
@@ -44,6 +47,12 @@ function signer({actor=VIEWER,accepted=false,expires=Date.now()+600000,visibilit
   }},
   require(name){
     if(name==='@supabase/supabase-js')return {createClient:()=>db};
+    if(name==='./_lib/auth-role.js')return {getUserWithTrustedRole:async(db,token)=>{
+      const {data,error}=await db.auth.getUser(token);
+      if(error||!data?.user)return {error:'invalid'};
+      const profile=await db.from('profiles').select('role,account_status').eq('id',data.user.id).maybeSingle();
+      return profile.data?.account_status==='active'?{user:data.user,role:profile.data.role}:{error:'inactive'};
+    }};
     if(name==='./_lib/request.js')return {parseJsonObject:event=>({
       payload:JSON.parse(event.body||'{}')
     })};
