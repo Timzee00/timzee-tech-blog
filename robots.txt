@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /author/
+Disallow: /moderator/
+Disallow: /super/
+Disallow: /.netlify/
 
-Sitemap: https://blipmood.netlify.app/sitemap.xml
+Sitemap: https://timzee-tech-blog.pages.dev/sitemap.xml
