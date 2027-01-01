@@ -123,7 +123,7 @@ test("Blipmood Google site-name markup is explicit and consistent",()=>{
  const home=fs.readFileSync("index.html","utf8");
  const match=home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
  assert.ok(match);
- const data=JSON.parse(match[1]);
+ const parsed=JSON.parse(match[1]); const data=parsed["@graph"]?parsed["@graph"].find(x=>x["@type"]==="WebSite"):parsed;
  assert.equal(data["@type"],"WebSite");
  assert.equal(data.name,"Blipmood");
  assert.equal(data.url,"https://blipmood.netlify.app/");

@@ -14,8 +14,8 @@ async function runJoin(shouldFail,audioConfigured=true){
   success:v=>v.data,supabase:{rpc:async()=>({data:"listener",error:null})},
   refreshRoom:async()=>{},startPolling:()=>{},alertStatus:(message,tone)=>messages.push({message,tone}),
   startAudio:async()=>{if(shouldFail)throw Error("Audio offline")},
-  audioStatus:s=>audio.push(s),configureControls:()=>{}};
- const code="(function(d){const {state,authRequired,success,supabase,refreshRoom,startPolling,alertStatus,startAudio,audioStatus,configureControls}=d;"+
+  audioStatus:s=>audio.push(s),configureControls:()=>{},renderChatChrome:()=>{},dispatchSpaceContext:()=>{}};
+ const code="(function(d){const {state,authRequired,success,supabase,refreshRoom,startPolling,alertStatus,startAudio,audioStatus,configureControls,renderChatChrome,dispatchSpaceContext}=d;"+
    fragment+";return join;})";
  const join=vm.runInNewContext(code,{Error},{timeout:1500})(deps);
  await join();

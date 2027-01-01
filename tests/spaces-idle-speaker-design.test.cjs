@@ -77,7 +77,7 @@ test("speaker replaces the idle art with a spotlight, visible name/avatar and wa
  const active=$("spacesActiveSpeakers").children;
  assert.equal(active.length,1);
  const featured=active[0];
- assert.equal(featured.className,"space-person space-speaking-spotlight");
+ assert.equal(featured.className,"space-person space-speaking-spotlight is-speaking");
  assert.equal(featured.children[0].textContent,"● ON AIR");
  assert.ok(featured.children.some(child=>child.className==="space-person-avatar"));
  assert.ok(featured.children.some(child=>child.innerHTML==="voice2"),"Public username should be shown instead of display name");
