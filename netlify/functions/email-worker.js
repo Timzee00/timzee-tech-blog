@@ -1,5 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const {createInactivityToken}=require("./_lib/email-opt-out-token.js");
+const {welcomeEmail,newYearEmail}=require("./_lib/email-templates.js");
 
 const identityActions=Object.freeze({
   affiliation_invite:{subject:"Organization invitation | Blipmood",body:"A verified organization invited you to connect your Blipmood account. Open your profile to review the invitation."},
@@ -28,7 +29,9 @@ const templates = {
   verification_status: { subject: "Verification application update | Blipmood", body: "Your verification application has a new status." },
   report_status: { subject: "Report review update | Blipmood", body: "Your submitted report has a new status." },
   inactivity_reminder: { subject: "A friendly check-in from Blipmood", body: "It's been a while since your last visit. Your Blipmood account is here whenever you're ready to return." },
-  identity_update: { subject: "Official account update | Blipmood", body: "An official account record has changed." }
+  identity_update: { subject: "Official account update | Blipmood", body: "An official account record has changed." },
+  welcome: { subject: "Welcome to Blipmood", body: "Your account is ready." },
+  new_year_greeting: { subject: "Happy New Year from Blipmood", body: "Seasonal greeting for opted-in members." }
 };
 function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -61,8 +64,13 @@ async function sendBrevo(job,apiKey,senderEmail,senderName) {
   const optOutText=unsubscribeUrl ? "Stop future check-in emails: "+unsubscribeUrl+"\n\n" : "";
   const optOutHtml=unsubscribeUrl ? `<p><a href="${unsubscribeUrl}">Stop these reminders without signing in</a></p>` : "";
   const accountUrl=isIdentity?(job.payload?.identity_action==="advisor_decision"?"https://blipmood.netlify.app/advisor.html":"https://blipmood.netlify.app/profile.html"):null;
-  const text=`${intro}\n\n${message}\n\n${referenceLine}${accountUrl?`View your account update: ${accountUrl}\n\n`:""}${(optional||isIdentity) ? `Manage email preferences: ${settingsUrl}\n\n` : ""}${optOutText}Blipmood`;
-  const html=`<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;color:#172b31"><div style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#101e24;border-radius:12px"><img src="https://blipmood.netlify.app/assets/brand/blipmood-wordmark-dark.png" width="230" height="76" alt="Blipmood" style="width:230px;max-width:100%;height:auto;display:block"></div><p>${escapeHtml(intro)}</p><p>${escapeHtml(message)}</p>${isIdentity ? `<p><a href="${accountUrl}">View your account update</a></p><p><a href="${settingsUrl}">Manage email preferences</a></p>` : optional ?
+  const rich=(job.template==="welcome"||job.template==="new_year_greeting")
+    ? (job.template==="welcome"?welcomeEmail:newYearEmail)({name,platformKey:job.payload?.platform||"blipmood",
+        year:Number(job.payload?.year)||2027,
+        unsubscribeUrl:"https://blipmood.netlify.app/unsubscribe.html?token="+encodeURIComponent(createInactivityToken(job))})
+    : null;
+  const text=rich?rich.text:`${intro}\n\n${message}\n\n${referenceLine}${accountUrl?`View your account update: ${accountUrl}\n\n`:""}${(optional||isIdentity) ? `Manage email preferences: ${settingsUrl}\n\n` : ""}${optOutText}Blipmood`;
+  const html=rich?rich.html:`<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;color:#172b31"><div style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#101e24;border-radius:12px"><img src="https://blipmood.netlify.app/assets/brand/blipmood-wordmark-dark.png" width="230" height="76" alt="Blipmood" style="width:230px;max-width:100%;height:auto;display:block"></div><p>${escapeHtml(intro)}</p><p>${escapeHtml(message)}</p>${isIdentity ? `<p><a href="${accountUrl}">View your account update</a></p><p><a href="${settingsUrl}">Manage email preferences</a></p>` : optional ?
     `<p><a href="${settingsUrl}">Manage email preferences</a></p>` :
     `<p><strong>Reference:</strong> ${escapeHtml(reference)}</p>`}${optOutHtml}<hr><small>${isIdentity?"This is an official account-identity notification. You can opt out of these emails in Settings.":optional?"You opted in to this optional email category. You can disable it in account settings.":"Transactional notification regarding your request."} Do not reply with passwords or sensitive details.</small></div>`;
   let res;
@@ -73,7 +81,7 @@ async function sendBrevo(job,apiKey,senderEmail,senderName) {
       body:JSON.stringify({
         sender:{email:senderEmail,name:senderName},
         to:[{email:job.recipient_email}],
-        subject:identityAction?.subject||template.subject,htmlContent:html,textContent:text,
+        subject:rich?rich.subject:(identityAction?.subject||template.subject),htmlContent:html,textContent:text,
         headers:{"X-Mailin-custom":"type:transactional",idempotencyKey:job.id}
       })
     });
@@ -133,9 +141,9 @@ async function runEmailWorker(){
       results.suppressed=(results.suppressed||0)+1;
       continue;
     }
-    if(["message_digest","mention_digest","marketplace_alerts","community_digest"].includes(job.template)){
+    if(["message_digest","mention_digest","marketplace_alerts","community_digest","new_year_greeting"].includes(job.template)){
       const consent=await supabase.rpc("check_digest_consent",{
-        p_email:job.recipient_email,p_template:job.template
+        p_email:job.recipient_email,p_template:job.template==="new_year_greeting"?"community_digest":job.template
       });
       if(consent.error)throw new Error("Digest consent check unavailable; refusing to send");
       if(consent.data!==true){
