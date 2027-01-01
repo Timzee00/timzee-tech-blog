@@ -128,6 +128,13 @@ for (const file of files.filter(path => path.endsWith(".html"))) {
     enhanced = enhanced.replace("</body>",
       '  <script type="module" src="/assets/js/visitor-analytics.js"></script>' + "\n</body>");
   }
+  // Brain Box referral widget (Invite friends) on public pages only.
+  // CSP in _headers allows brain.timzee.cc.cd in script-src + connect-src.
+  if (!staff && enhanced.includes("</body>") &&
+      !enhanced.includes('src="https://brain.timzee.cc.cd/ref.js"')) {
+    enhanced = enhanced.replace("</body>",
+      '  <script src="https://brain.timzee.cc.cd/ref.js" data-site="blip" defer></script>' + "\n</body>");
+  }
   if (enhanced !== original) await writeFile(file, enhanced);
 }
 // Include the exact user-approved artwork in the first-party published bundle.
