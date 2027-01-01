@@ -14,7 +14,7 @@ function publishSpacePresence(){
  try{localStorage.setItem(SPACE_PRESENCE_KEY,JSON.stringify({
    roomId:state.roomId,title:String(state.room?.title||"Live Space").slice(0,100),
    owner:POPUP_OWNER,seen:Date.now(),role:state.role,
-   micOn:state.livekit.localParticipant?.isMicrophoneEnabled===true,connected:true
+   micOn:state.livekit.localParticipant?.isMicrophoneEnabled===true,connected:true,coverUrl:String(state.room?.cover_url||"").startsWith("http")?state.room.cover_url:""
  }))}catch{}
 }
 function clearSpacePresence(){
@@ -30,7 +30,7 @@ const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const tabs=["live","upcoming","mine","here"];
 const q=new URLSearchParams(location.search);
 if(q.get("mini")==="1")document.body.classList.add("space-popout-mode");
-const state={user:null,rooms:[],room:null,roomId:null,tab:"live",participants:[],profiles:new Map(),joined:false,role:"listener",livekit:null,heartbeat:null,poll:null,lastReactionAt:0,busy:false,mutedUsers:new Set(),desiredMic:false,audioConfigured:false,capabilityChecked:false,roomsRequestId:0,joining:false,micPermissionError:"",refreshingSpeaking:false,lastSpeakerUpgradeAt:0,micPreparedAt:0,activeSpeakerIds:new Set(),speakingStatusHint:"",speakerRequestLoadId:0};
+const state={user:null,rooms:[],room:null,roomId:null,tab:"live",participants:[],profiles:new Map(),joined:false,role:"listener",livekit:null,heartbeat:null,poll:null,lastReactionAt:0,busy:false,mutedUsers:new Set(),desiredMic:false,audioConfigured:false,capabilityChecked:false,roomsRequestId:0,joining:false,micPermissionError:"",refreshingSpeaking:false,lastSpeakerUpgradeAt:0,micPreparedAt:0,activeSpeakerIds:new Set(),speakingStatusHint:"",speakerRequestLoadId:0,pinnedSpeakerId:null,coverSceneId:null,coverFile:null,coverObjectUrl:"",sessionCovers:new Map(),chatMessages:[],chatAvailable:null,chatLoading:false,lastChatSentAt:0,lastChatBody:""};
 const el=(tag,text="",className="")=>{const item=document.createElement(tag);item.textContent=String(text);if(className)item.className=className;return item};
 const alertStatus=(message,tone="neutral")=>{const s=$("spacesStatus");s.textContent=message;s.dataset.tone=tone};
 const audioStatus=message=>$("spaceAudioStatus").textContent=message;
@@ -41,6 +41,93 @@ const button=(text,onclick)=>{const b=el("button",text,"btn ghost sm");b.type="b
 const dateLabel=value=>{const date=new Date(value);return Number.isFinite(date.getTime())?date.toLocaleString():"Unscheduled"};
 const roomExpired=room=>room?.status==="live"&&Number.isFinite(Date.parse(room.starts_at))&&
  Date.now()>=Date.parse(room.starts_at)+Math.max(1,Number(room.max_duration_minutes)||30)*60000;
+// Cover / gifts / chat columns may not exist on the live database yet. Every
+// read and insert that mentions them falls back to the original column set
+// instead of failing, so the page keeps working before the migration lands.
+const ROOM_BASE_COLUMNS="id,owner_id,workspace_id,post_id,community_id,title,description,visibility,status,starts_at,capacity,max_duration_minutes,allow_requests,speaking_mode";
+const ROOM_COLUMN_SETS=[
+ ROOM_BASE_COLUMNS+",cover_url,cover_emoji,gifts_enabled,chat_enabled,pinned_speaker_id",
+ ROOM_BASE_COLUMNS+",cover_url,cover_emoji,gifts_enabled,chat_enabled",
+ ROOM_BASE_COLUMNS
+];
+function isMissingSchemaError(error){
+ const code=String(error?.code||""),message=String(error?.message||error||"");
+ return ["42703","42P01","PGRST200","PGRST202","PGRST204","PGRST205"].includes(code)||
+  /column|schema cache|does not exist|could not find/i.test(message);
+}
+// makeQuery(columns) must return a fresh query promise for each attempt.
+async function queryRoomsWithFallback(makeQuery){
+ let result=null;
+ for(const columns of ROOM_COLUMN_SETS){
+  result=await makeQuery(columns);
+  if(!result.error||!isMissingSchemaError(result.error))return result;
+ }
+ return result;
+}
+// Built-in covers are pure CSS gradient scenes. A chosen scene is stored in
+// cover_url as "scene:<id>" so it survives without any uploaded file.
+const COVER_SCENES=[
+ {id:"teal-wave",label:"Teal wave",emoji:"🎙",gradient:"radial-gradient(circle at 85% 0%,#1d7a6d 0,transparent 55%),linear-gradient(135deg,#071b29,#146455)"},
+ {id:"sunset",label:"Sunset",emoji:"🌇",gradient:"radial-gradient(circle at 80% 15%,#ffd166 0,transparent 45%),linear-gradient(135deg,#3b1d5e,#c73e5a 60%,#f4845f)"},
+ {id:"ocean",label:"Ocean",emoji:"🌊",gradient:"radial-gradient(circle at 15% 0%,#7fe7dc 0,transparent 50%),linear-gradient(140deg,#062a4d,#0e6ba8 65%,#19b5a6)"},
+ {id:"violet",label:"Violet stage",emoji:"🎧",gradient:"radial-gradient(circle at 50% 0%,#b388ff 0,transparent 55%),linear-gradient(135deg,#160b2e,#4a1d8f 60%,#7b2d8b)"},
+ {id:"ember",label:"Ember",emoji:"🔥",gradient:"radial-gradient(circle at 85% 90%,#ffb347 0,transparent 50%),linear-gradient(135deg,#1c0a08,#7a2410 55%,#c75300)"},
+ {id:"forest",label:"Forest",emoji:"🌿",gradient:"radial-gradient(circle at 20% 0%,#b7f0ad 0,transparent 45%),linear-gradient(140deg,#07271a,#14532d 60%,#2e7d4f)"},
+ {id:"rose",label:"Rose",emoji:"💬",gradient:"radial-gradient(circle at 85% 10%,#ffc2d4 0,transparent 50%),linear-gradient(135deg,#2e0a1e,#8f1d56 60%,#d6336c)"},
+ {id:"midnight",label:"Midnight",emoji:"🌙",gradient:"radial-gradient(circle at 80% 0%,#9db4ff 0,transparent 45%),linear-gradient(135deg,#050914,#14224d 60%,#274690)"}
+];
+const COVER_EMOJIS=["🎙","🎧","🔥","💬","🚀","🎵","⚽","💡","🌍","❤️"];
+const coverSceneById=id=>COVER_SCENES.find(scene=>scene.id===id)||null;
+function safeCoverUrl(value){
+ const url=String(value||"").trim();
+ if(/^scene:[a-z0-9-]+$/i.test(url))return url;
+ if(/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(url))return url;
+ try{
+  const parsed=new URL(url);
+  return parsed.protocol==="https:"||parsed.protocol==="http:"?parsed.href:"";
+ }catch{return ""}
+}
+// Deterministic fallback scene so every room still gets a picture header.
+function defaultCoverScene(room){
+ const seed=String(room?.id||room?.title||"space");
+ let hash=0;for(let i=0;i<seed.length;i++)hash=(hash*31+seed.charCodeAt(i))>>>0;
+ return COVER_SCENES[hash%COVER_SCENES.length];
+}
+// What to draw for a room: session override (cover chosen this visit, in case
+// the database cannot store it yet) wins over the stored columns.
+function effectiveCover(room){
+ const session=room?.id?state.sessionCovers.get(room.id):null;
+ const coverUrl=safeCoverUrl(session?.cover_url??room?.cover_url);
+ const scene=coverUrl.startsWith("scene:")?coverSceneById(coverUrl.slice(6)):null;
+ const emoji=String(session?.cover_emoji??room?.cover_emoji??"").trim()||scene?.emoji||"";
+ return {imageUrl:scene?"":coverUrl,scene:scene||(coverUrl?"":defaultCoverScene(room)),emoji:emoji||"🎙"};
+}
+function paintCover(node,imgNode,emojiNode,room){
+ const cover=effectiveCover(room);
+ node.style.background=cover.scene?cover.scene.gradient:"";
+ imgNode.hidden=!cover.imageUrl;
+ if(cover.imageUrl&&imgNode.getAttribute("src")!==cover.imageUrl)imgNode.src=cover.imageUrl;
+ if(!cover.imageUrl)imgNode.removeAttribute("src");
+ emojiNode.textContent=cover.emoji;
+ emojiNode.hidden=Boolean(cover.imageUrl);
+}
+// Host RPCs may land under either name; try the plain name, then host_*.
+async function rpcWithNameFallback(names,args){
+ let result=null;
+ for(const name of names){
+  result=await supabase.rpc(name,args).catch(error=>({error}));
+  if(!result.error||!isMissingSchemaError(result.error))return result;
+ }
+ return result;
+}
+function dispatchSpaceContext(){
+ window.dispatchEvent(new CustomEvent("blipmood:space-context",{detail:{
+  roomId:state.roomId||null,
+  hostId:state.room?.owner_id||null,
+  giftsEnabled:state.room?.gifts_enabled!==false,
+  joined:state.joined===true
+ }}));
+}
 // Use the server's actual start time; interval ticks are only for repainting.
 // Wall-clock math corrects itself after tab suspension, reload and reconnect.
 function spaceClockAt(room,now=Date.now()){
@@ -134,25 +221,27 @@ async function loadRooms(){
    !["community","post","workspace"].some(key=>validId(q.get(key))))){
   state.rooms=[];renderRooms();return;
  }
- let query=supabase.from("spaces_rooms")
-  .select("id,owner_id,workspace_id,post_id,community_id,title,description,visibility,status,starts_at,capacity,max_duration_minutes,allow_requests,speaking_mode");
  const now=Date.now();
- if(tab==="live"){
-  // All configured room durations are at most 60 minutes.
-  query=query.eq("status","live")
-   .gte("starts_at",new Date(now-60*60000).toISOString());
- }else if(tab==="upcoming"){
-  query=query.eq("status","scheduled")
-   .gte("starts_at",new Date(now-5*60000).toISOString());
- }else if(tab==="mine"){
-  query=query.eq("owner_id",state.user.id);
- }else if(tab==="here"){
-  const fields=[["community","community_id"],["post","post_id"],["workspace","workspace_id"]];
-  const match=fields.find(([key])=>validId(q.get(key)));
-  query=query.eq(match[1],q.get(match[0]));
- }
+ const makeQuery=columns=>{
+  let query=supabase.from("spaces_rooms").select(columns);
+  if(tab==="live"){
+   // All configured room durations are at most 60 minutes.
+   query=query.eq("status","live")
+    .gte("starts_at",new Date(now-60*60000).toISOString());
+  }else if(tab==="upcoming"){
+   query=query.eq("status","scheduled")
+    .gte("starts_at",new Date(now-5*60000).toISOString());
+  }else if(tab==="mine"){
+   query=query.eq("owner_id",state.user.id);
+  }else if(tab==="here"){
+   const fields=[["community","community_id"],["post","post_id"],["workspace","workspace_id"]];
+   const match=fields.find(([key])=>validId(q.get(key)));
+   query=query.eq(match[1],q.get(match[0]));
+  }
+  return query.order("starts_at",{ascending:tab==="upcoming"}).limit(50);
+ };
  try{
-  const rows=success(await query.order("starts_at",{ascending:tab==="upcoming"}).limit(50))||[];
+  const rows=success(await queryRoomsWithFallback(makeQuery))||[];
   if(requestId!==state.roomsRequestId)return; // Discard stale network responses after a tab switch.
   state.rooms=rows;renderRooms();
  }catch(error){
@@ -184,7 +273,14 @@ function renderRooms(){
   intro.textContent=intro.textContent.slice(0,120);
   const mode=r.speaking_mode==="open"?"Open mic":"Request to speak";
   const meta=el("p",dateLabel(r.starts_at)+" · "+r.capacity+" seats · "+r.visibility+" · "+mode,"space-item-meta");
-  article.append(badge,title,intro,meta);
+  const cover=el("div","","space-cover"),coverImg=el("img","","space-cover-img"),
+   coverEmoji=el("span","","space-cover-emoji");
+  coverImg.alt="";coverImg.loading="lazy";
+  cover.setAttribute("aria-hidden","true");
+  paintCover(cover,coverImg,coverEmoji,r);
+  badge.classList.add("space-cover-badge");
+  cover.append(coverImg,coverEmoji,badge);
+  article.append(cover,title,intro,meta);
   const entryButton=button(live?"🎙 Join live":"View Space →",async()=>{
    if(entryButton.disabled)return;
    if(live&&!state.user){
@@ -254,6 +350,112 @@ function showCreate(show){
  $("spacesCreate").hidden=!show;updateSpaceForm();
  if(show){$("spacesCreate").scrollIntoView({behavior:"smooth",block:"start"});$("spacesCreateForm").elements.title.focus()}
 }
+const coverNotice=message=>{$("spacesCoverNotice").textContent=message};
+// Preview priority mirrors what createRoom will save: file, then link, then scene.
+function refreshCoverPreview(){
+ const preview=$("spacesCoverPreview"),img=$("spacesCoverPreviewImg"),emoji=$("spacesCoverPreviewEmoji");
+ const scene=coverSceneById(state.coverSceneId);
+ const typedEmoji=$("spacesCoverEmoji").value.trim();
+ const link=safeCoverUrl($("spacesCoverUrl").value.trim());
+ const imageUrl=state.coverObjectUrl||(link&&!link.startsWith("scene:")?link:"");
+ preview.style.background=!imageUrl&&scene?scene.gradient:
+  !imageUrl?defaultCoverScene({title:$("spacesCreateForm").elements.title.value}).gradient:"";
+ img.hidden=!imageUrl;
+ if(imageUrl&&img.getAttribute("src")!==imageUrl)img.src=imageUrl;
+ if(!imageUrl)img.removeAttribute("src");
+ emoji.textContent=typedEmoji||scene?.emoji||"🎙";
+ emoji.hidden=Boolean(imageUrl);
+ document.querySelectorAll("[data-cover-scene]").forEach(node=>{
+  const selected=node.dataset.coverScene===state.coverSceneId&&!state.coverFile&&!link;
+  node.classList.toggle("selected",selected);
+  node.setAttribute("aria-pressed",String(selected));
+ });
+}
+function clearCoverSelection(){
+ state.coverSceneId=null;state.coverFile=null;
+ if(state.coverObjectUrl)URL.revokeObjectURL(state.coverObjectUrl);
+ state.coverObjectUrl="";
+ $("spacesCoverFile").value="";$("spacesCoverUrl").value="";$("spacesCoverEmoji").value="";
+ refreshCoverPreview();
+}
+function initCoverEditor(){
+ const gallery=$("spacesCoverGallery");
+ for(const scene of COVER_SCENES){
+  const choice=el("button","","space-cover-choice");
+  choice.type="button";choice.dataset.coverScene=scene.id;
+  choice.setAttribute("aria-pressed","false");
+  choice.setAttribute("aria-label","Use the "+scene.label+" cover");
+  choice.style.background=scene.gradient;
+  choice.append(el("span",scene.emoji,"space-cover-choice-emoji"),el("small",scene.label));
+  choice.addEventListener("click",()=>{
+   state.coverSceneId=scene.id;state.coverFile=null;
+   if(state.coverObjectUrl)URL.revokeObjectURL(state.coverObjectUrl);
+   state.coverObjectUrl="";$("spacesCoverFile").value="";$("spacesCoverUrl").value="";
+   refreshCoverPreview();
+   coverNotice(scene.label+" cover selected. It is built in, so it always saves with your Space.");
+  });
+  gallery.append(choice);
+ }
+ const emojiRow=$("spacesCoverEmojis");
+ for(const emoji of COVER_EMOJIS){
+  const choice=el("button",emoji,"space-cover-emoji-choice");
+  choice.type="button";choice.setAttribute("aria-label","Use "+emoji+" as the cover emoji");
+  choice.addEventListener("click",()=>{$("spacesCoverEmoji").value=emoji;refreshCoverPreview()});
+  emojiRow.append(choice);
+ }
+ $("spacesCoverFile").addEventListener("change",event=>{
+  const file=event.currentTarget.files?.[0]||null;
+  if(state.coverObjectUrl)URL.revokeObjectURL(state.coverObjectUrl);
+  state.coverObjectUrl="";state.coverFile=null;
+  if(!file){refreshCoverPreview();return}
+  if(!file.type.startsWith("image/")){
+   event.currentTarget.value="";
+   coverNotice("That file is not a picture. Choose an image file for the cover.");
+   refreshCoverPreview();return;
+  }
+  state.coverFile=file;
+  state.coverObjectUrl=URL.createObjectURL(file);
+  refreshCoverPreview();
+  coverNotice(file.size>5*1024*1024?
+   "That picture is over 5 MB and may not upload. A smaller picture works better.":
+   "Cover picture ready. It uploads when you create the Space.");
+ });
+ $("spacesCoverUrl").addEventListener("input",refreshCoverPreview);
+ $("spacesCoverEmoji").addEventListener("input",refreshCoverPreview);
+ $("spacesCoverClear").addEventListener("click",()=>{
+  clearCoverSelection();
+  coverNotice("Cover cleared. A built-in cover is used automatically if you do not pick one.");
+ });
+ refreshCoverPreview();
+}
+// Resolve the chosen cover into what can be stored. Uploads go to the
+// space-covers bucket when it exists; otherwise the picture stays a
+// this-session preview only (data URLs are not accepted as cover_url).
+async function resolveCoverForCreate(){
+ const typedEmoji=$("spacesCoverEmoji").value.trim().slice(0,8);
+ const scene=coverSceneById(state.coverSceneId);
+ const link=safeCoverUrl($("spacesCoverUrl").value.trim());
+ let coverUrl="",sessionOnly=false,notice="";
+ if(state.coverFile){
+  const file=state.coverFile;
+  const extension=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const path=state.user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,10)+"."+extension;
+  const upload=await supabase.storage.from("space-covers")
+   .upload(path,file,{contentType:file.type||"image/jpeg",upsert:false})
+   .catch(error=>({error}));
+  if(!upload.error){
+   coverUrl=supabase.storage.from("space-covers").getPublicUrl(path).data.publicUrl;
+  }else{
+   coverUrl=state.coverObjectUrl;sessionOnly=true;
+   notice="Your cover picture could not be uploaded, so only you will see it in this visit. Pick a built-in cover or paste a picture link for a cover everyone can see.";
+  }
+ }else if(link){
+  coverUrl=link;
+ }else if(scene){
+  coverUrl="scene:"+scene.id;
+ }
+ return {cover_url:coverUrl||null,cover_emoji:typedEmoji||scene?.emoji||null,sessionOnly,notice};
+}
 async function createRoom(event){
  event.preventDefault();if(!authRequired()||state.busy)return;
  const form=event.currentTarget,f=Object.fromEntries(new FormData(form).entries());
@@ -267,22 +469,50 @@ async function createRoom(event){
  }
  for(const key of ["post_id","community_id","workspace_id"])if(f[key]&&!validId(f[key])){
   alertStatus("The related "+key+" must be a valid record ID.","error");return}
+ if($("spacesCoverUrl").value.trim()&&!safeCoverUrl($("spacesCoverUrl").value.trim())){
+  alertStatus("The cover picture link must be a valid http or https link.","error");return;
+ }
  state.busy=true;$("spacesSubmit").disabled=true;
  try{
   if(f.timing==="now")await prepareMicrophone();
   await syncObservedRegion(supabase);
-  const room=success(await supabase.from("spaces_rooms").insert({
+  const cover=await resolveCoverForCreate();
+  const baseRoom={
    owner_id:state.user.id,title:f.title.trim(),description:f.description.trim(),
    visibility:f.visibility,starts_at:starts.toISOString(),capacity:Number(f.capacity),
    max_duration_minutes:Number(f.duration),allow_requests:f.allow_requests==="true",
     speaking_mode:f.speaking_mode==="request"?"request":"open",
    workspace_id:f.workspace_id||null,post_id:f.post_id||null,community_id:f.community_id||null
-  }).select("id").single());
+  };
+  let insertResult=await supabase.from("spaces_rooms").insert({
+   ...baseRoom,
+   cover_url:cover.sessionOnly?null:cover.cover_url,
+   cover_emoji:cover.cover_emoji,
+   gifts_enabled:$("spacesGiftsEnabled").checked,
+   chat_enabled:$("spacesChatEnabled").checked
+  }).select("id").single();
+  let coverStored=true;
+  if(insertResult.error&&(isMissingSchemaError(insertResult.error)||
+     ["23514","22001"].includes(String(insertResult.error.code||"")))){
+   // Cover/gift/chat columns are not on the database yet: create the room
+   // with the original fields and keep the cover for this session.
+   coverStored=false;
+   insertResult=await supabase.from("spaces_rooms").insert(baseRoom).select("id").single();
+  }
+  const room=success(insertResult);
+  if(cover.cover_url||cover.cover_emoji)
+   state.sessionCovers.set(room.id,{cover_url:cover.cover_url,cover_emoji:cover.cover_emoji});
+  if(cover.notice)coverNotice(cover.notice);
+  else if(!coverStored&&(cover.cover_url||cover.cover_emoji))
+   coverNotice("Your Space was created. Covers are not saved on the server yet, so this cover shows for your visit only.");
   if(f.timing==="now"){
    const started=success(await supabase.rpc("spaces_start",{p_room:room.id}));
    if(!started)throw Error("Room created but could not go live. Open it to start when eligible.");
   }
-  form.reset();showCreate(false);await loadRooms();await openRoom(room.id,{enableMic:f.timing==="now"});
+  form.reset();
+  // A session-only cover keeps its object URL alive for the room banner.
+  if(cover.sessionOnly){state.coverObjectUrl="";state.coverFile=null}
+  clearCoverSelection();showCreate(false);await loadRooms();await openRoom(room.id,{enableMic:f.timing==="now"});
   alertStatus(f.timing==="now"?"Your live Space is open. Your mic starts automatically after browser permission.":"Space scheduled. You will go live when you enter at its start time.","success");
  }catch(e){alertStatus(e.message||"Could not create Space.","error")}
  finally{state.busy=false;$("spacesSubmit").disabled=false}
@@ -295,7 +525,9 @@ async function openRoom(id,{enableMic=false,joinImmediately=false}={}){
  state.participants=[];
  state.activeSpeakerIds.clear();
  state.speakingStatusHint="";
- renderPeople();
+ state.pinnedSpeakerId=null;
+ state.chatMessages=[];state.lastChatBody="";
+ renderPeople();renderChat();
  state.roomId=id;
  $("spacesDiscovery").hidden=true;$("spaceDetail").hidden=false;
  $("spaceTitle").textContent="Loading Space…";$("spaceSourceLinks").replaceChildren();
@@ -324,15 +556,17 @@ async function openRoom(id,{enableMic=false,joinImmediately=false}={}){
 }
 async function refreshRoom(){
  if(!state.roomId)return;
- const result=await supabase.from("spaces_rooms")
-  .select("id,owner_id,workspace_id,post_id,community_id,title,description,visibility,status,starts_at,capacity,max_duration_minutes,allow_requests,speaking_mode")
-  .eq("id",state.roomId).maybeSingle();
+ const result=await queryRoomsWithFallback(columns=>supabase.from("spaces_rooms")
+  .select(columns).eq("id",state.roomId).maybeSingle());
  if(result.error){alertStatus(result.error.message,"error");return}
  if(!result.data){state.room=null;stopSpaceClock();$("spaceTitle").textContent="Private Space";
   $("spaceDescription").textContent="Sign in and use Join to enter a valid link-only or invitation-only room.";
-  configureControls();return;
+  $("spaceCoverBanner").hidden=true;
+  configureControls();dispatchSpaceContext();return;
  }
- state.room=result.data;renderDetail();startSpaceClock();await loadPeople();
+ if("pinned_speaker_id" in result.data)
+  state.pinnedSpeakerId=validId(result.data.pinned_speaker_id)?result.data.pinned_speaker_id:null;
+ state.room=result.data;renderDetail();startSpaceClock();await loadPeople();void loadChat();
 }
 function renderDetail(){
  const r=state.room;if(!r)return;
@@ -346,7 +580,14 @@ function renderDetail(){
  if(r.post_id){const a=el("a","Read connected article","btn ghost sm");a.href="post.html?id="+encodeURIComponent(r.post_id);links.append(a)}
  if(r.community_id){const a=el("a","Community discussions","btn ghost sm");a.href="discussion.html";links.append(a)}
  if(r.workspace_id){const a=el("a","Team workspace","btn ghost sm");a.href="team-workspaces.html";links.append(a)}
+ const banner=$("spaceCoverBanner");
+ banner.hidden=false;
+ paintCover(banner,$("spaceCoverBannerImg"),$("spaceCoverBannerEmoji"),r);
+ // Gifts and chat default to on when their columns do not exist yet.
+ $("spaceGiftPanel").hidden=r.gifts_enabled===false;
+ renderChatChrome();
  configureControls();
+ dispatchSpaceContext();
 }
 function configureControls(){
  const room=state.room,host=Boolean(room&&state.user?.id===room.owner_id);
@@ -405,18 +646,25 @@ async function loadPeople(){
  renderPeople();
 }
 function renderPeople(){
+ const isHost=Boolean(state.user?.id&&state.user.id===state.room?.owner_id);
  const render=(container,people,spotlight=false)=>{
   container.replaceChildren();
   for(const [index,p] of people.entries()){
    const isFeatured=spotlight&&index===0;
+   const isPinned=state.pinnedSpeakerId===p.user_id;
+   const isSpeaking=state.activeSpeakerIds.has(p.user_id);
    const profile=state.profiles.get(p.user_id),name=profile?.username||"Member";
-   const row=el("div","",isFeatured?"space-person space-speaking-spotlight":"space-person");
+   const row=el("div","",(isFeatured?"space-person space-speaking-spotlight":"space-person")+
+    (isSpeaking?" is-speaking":"")+(isPinned?" is-pinned":""));
    const avatar=el("span","","space-person-avatar"),who=el("strong");
    avatar.innerHTML=verifiedAvatar(profile?.avatar_url,profile,{size:isFeatured?"xl":"lg",alt:name+" avatar"});
    who.innerHTML=verifiedName(name,profile,{compact:true});
-   if(isFeatured)row.append(el("span","● ON AIR","space-speaking-live"));
+   if(isPinned)row.append(el("span","PINNED","space-pin-badge"));
+   if(isFeatured&&isSpeaking)row.append(el("span","● ON AIR","space-speaking-live"));
+   else if(isFeatured)row.append(el("span","ON STAGE","space-speaking-live space-stage-badge"));
+   else if(isSpeaking)row.append(el("span","● Speaking","space-speaking-now"));
    row.append(avatar,who,el("small",p.role));
-   if(isFeatured){
+   if(isFeatured&&isSpeaking){
     const wave=el("span","","space-speaking-wave");
     wave.setAttribute("aria-hidden","true");
     for(let i=0;i<5;i++)wave.append(el("i"));
@@ -431,7 +679,15 @@ function renderPeople(){
        if(audio.dataset.speakerId===p.user_id)audio.muted=state.mutedUsers.has(p.user_id);
       void loadPeople();
     }));
-    if(state.user?.id===state.room?.owner_id){
+   }
+   if(state.joined&&isHost){
+    if(p.role!=="listener")
+     row.append(button(isPinned?"Unpin":"Pin",()=>void togglePinSpeaker(p.user_id)));
+    if(p.user_id!==state.user?.id){
+     if(p.role==="listener")
+      row.append(button("Make speaker",()=>void setParticipantRole(p.user_id,"speaker")));
+     else if(p.role==="speaker")
+      row.append(button("Move to listeners",()=>void setParticipantRole(p.user_id,"listener")));
      row.append(button("Remove",()=>void removeParticipant(p.user_id)));
     }
    }
@@ -440,15 +696,20 @@ function renderPeople(){
  };
  const eligible=state.participants.filter(p=>p.role!=="listener");
  const active=eligible.filter(p=>state.activeSpeakerIds.has(p.user_id));
- const ready=eligible.filter(p=>!state.activeSpeakerIds.has(p.user_id));
+ // A pinned speaker holds the spotlight even while quiet; otherwise the
+ // first person actually talking is featured, as before.
+ const pinned=eligible.find(p=>p.user_id===state.pinnedSpeakerId)||null;
+ const spotlightPerson=pinned||active[0]||null;
+ const stage=spotlightPerson?[spotlightPerson,...active.filter(p=>p!==spotlightPerson)]:[];
+ const ready=eligible.filter(p=>!state.activeSpeakerIds.has(p.user_id)&&p!==spotlightPerson);
  const listeners=state.participants.filter(p=>p.role==="listener");
- render($("spacesActiveSpeakers"),active,true);
+ render($("spacesActiveSpeakers"),stage,true);
  render($("spacesSpeakers"),ready);
  render($("spacesListeners"),listeners);
  $("spaceActiveCount").textContent=active.length+" speaking";
  $("spaceSpeakerCount").textContent=ready.length+" ready";
  $("spaceListenerCount").textContent=String(listeners.length);
- if(!active.length){
+ if(!stage.length){
   const empty=el("div","","space-no-active-speaker");
   const art=el("span","🎙","space-no-active-icon");
   art.setAttribute?.("aria-hidden","true");
@@ -470,6 +731,177 @@ function renderPeople(){
     !state.refreshingSpeaking&&Date.now()-state.lastSpeakerUpgradeAt>12000){
    state.lastSpeakerUpgradeAt=Date.now();state.refreshingSpeaking=true;
    void refreshSpeaking().finally(()=>{state.refreshingSpeaking=false});
+ }
+ // A speaker the host moved to listeners gives up the mic on reconnect.
+ if(state.joined&&state.role==="speaker"&&self?.role==="listener"&&
+    !state.refreshingSpeaking&&Date.now()-state.lastSpeakerUpgradeAt>12000){
+   state.lastSpeakerUpgradeAt=Date.now();state.refreshingSpeaking=true;
+   void refreshSpeaking().finally(()=>{state.refreshingSpeaking=false});
+ }
+}
+async function togglePinSpeaker(userId){
+ if(!validId(userId)||state.user?.id!==state.room?.owner_id)return;
+ const next=state.pinnedSpeakerId===userId?null:userId;
+ state.pinnedSpeakerId=next;
+ renderPeople();
+ const name=state.profiles.get(userId)?.username||"Speaker";
+ const result=await rpcWithNameFallback(
+  ["spaces_pin_speaker","spaces_host_pin_speaker"],{p_room:state.roomId,p_user:next});
+ if(result.error)
+  alertStatus((next?name+" is pinned on your screen.":"Pin removed on your screen.")+
+   " Server pinning is not available yet, so other people may not see it.","error");
+ else
+  alertStatus(next?name+" is pinned to the stage.":"Pin removed.","success");
+}
+async function setParticipantRole(userId,role){
+ if(!validId(userId)||state.user?.id!==state.room?.owner_id)return;
+ const name=state.profiles.get(userId)?.username||"Member";
+ try{
+  const okay=success(await rpcWithNameFallback(
+   ["spaces_set_participant_role","spaces_host_set_participant_role"],
+   {p_room:state.roomId,p_user:userId,p_role:role}));
+  if(okay===false)throw Error("That change was not accepted.");
+  await loadPeople();
+  alertStatus(role==="speaker"?name+" can speak now. Their mic connects automatically.":
+   name+" moved to listeners.","success");
+ }catch(error){
+  alertStatus(isMissingSchemaError(error)?
+   "Changing roles from here is not available on the server yet. "+
+    (role==="speaker"?"Ask "+name+" to request the mic, then approve the request.":
+     name+" keeps speaking access until they leave or you remove them."):
+   (error.message||"Could not change that role."),"error");
+ }
+}
+// Live chat. Messages load from spaces_chat_messages when that table exists;
+// before it lands, chat still works on this device and is labelled local-only.
+const CHAT_BLOCKED_WORDS=["fuck","shit","bitch","bastard","asshole","dickhead","nigger","nigga","faggot","retard","whore","slut","kill yourself","kys","free money","crypto giveaway","double your money","send me your password","wire transfer"];
+function chatEnabled(){return state.room?.chat_enabled!==false}
+function chatNotice(message){$("spaceChatNotice").textContent=message}
+function renderChatChrome(){
+ const enabled=chatEnabled(),section=$("spaceChat");
+ section.hidden=!state.room;
+ $("spaceChatForm").hidden=!enabled;
+ $("spaceChatInput").disabled=!enabled;
+ $("spaceChatSend").disabled=!enabled;
+ if(!enabled)chatNotice("Chat is off for this Space. The host turned it off.");
+ else if(state.chatAvailable===false)
+  chatNotice("Chat is not saved on the server yet, so messages here are only on this device. Be kind — no spam or abuse.");
+ else chatNotice(state.joined?
+  "Chat with people in this Space. Be kind — no spam or abuse.":
+  "Join this Space to send chat messages. Be kind — no spam or abuse.");
+}
+function renderChat(){
+ const list=$("spaceChatMessages"),nearBottom=
+  list.scrollHeight-list.scrollTop-list.clientHeight<90;
+ list.replaceChildren();
+ if(!state.chatMessages.length)
+  list.append(el("p",chatEnabled()?"No chat messages yet. Say hello when you join.":"Chat is off for this Space.","space-chat-empty"));
+ for(const message of state.chatMessages){
+  const row=el("div","","space-chat-message"+(message.user_id===state.user?.id?" is-mine":""));
+  const profile=state.profiles.get(message.user_id);
+  const head=el("div","","space-chat-head");
+  head.append(el("strong",profile?.username?"@"+profile.username:"Member"));
+  const when=new Date(message.created_at);
+  head.append(el("small",Number.isFinite(when.getTime())?
+   when.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):""));
+  if(message.localOnly)head.append(el("small","only on this device","space-chat-local"));
+  row.append(head,el("p",message.body));
+  list.append(row);
+ }
+ $("spaceChatCount").textContent=state.chatMessages.length+
+  (state.chatMessages.length===1?" message":" messages");
+ if(nearBottom)list.scrollTop=list.scrollHeight;
+}
+async function loadChat(){
+ if(!state.roomId||!state.room||!chatEnabled()||state.chatLoading)return;
+ if(state.chatAvailable===false){renderChatChrome();renderChat();return}
+ const roomId=state.roomId;
+ state.chatLoading=true;
+ try{
+  const result=await supabase.from("spaces_chat_messages")
+   .select("id,room_id,sender_id,body,created_at")
+   .eq("room_id",roomId).order("created_at",{ascending:false}).limit(50);
+  if(roomId!==state.roomId)return;
+  if(result.error){
+   if(isMissingSchemaError(result.error)){
+    state.chatAvailable=false;
+    for(const message of state.chatMessages)message.localOnly=true;
+   }else chatNotice("Chat could not load right now. Your messages on this device are still shown.");
+   renderChatChrome();renderChat();return;
+  }
+  state.chatAvailable=true;
+  const server=(result.data||[]).slice().reverse()
+   .filter(message=>validId(message.sender_id)&&typeof message.body==="string")
+   .map(message=>({...message,user_id:message.sender_id}));
+  // Keep local messages the server has not echoed back yet; drop the
+  // optimistic copy once the saved row appears.
+  const pending=state.chatMessages.filter(message=>message.localOnly&&
+   !server.some(saved=>saved.user_id===message.user_id&&saved.body===message.body&&
+    Math.abs(Date.parse(saved.created_at)-Date.parse(message.created_at))<120000));
+  state.chatMessages=[...server,...pending].slice(-80);
+  const missing=[...new Set(state.chatMessages.map(m=>m.user_id)
+   .filter(id=>validId(id)&&!state.profiles.get(id)?.username))];
+  if(missing.length){
+   const profiles=await supabase.from("public_profiles")
+    .select("id,username,avatar_url,is_verified,verification_tier,verification_expires_at,frame_style")
+    .in("id",missing).limit(50);
+   if(!profiles.error)for(const profile of profiles.data||[])
+    state.profiles.set(profile.id,{...(state.profiles.get(profile.id)||{}),...profile});
+  }
+  if(roomId!==state.roomId)return;
+  renderChatChrome();renderChat();
+ }finally{state.chatLoading=false}
+}
+function chatFilterProblem(body){
+ const normalized=body.toLowerCase()
+  .replace(/0/g,"o").replace(/1/g,"i").replace(/3/g,"e")
+  .replace(/4/g,"a").replace(/5/g,"s").replace(/7/g,"t")
+  .replace(/[@]/g,"a").replace(/[$]/g,"s");
+ const wordsOnly=" "+normalized.replace(/[^a-z ]+/g," ")+" ";
+ for(const blocked of CHAT_BLOCKED_WORDS)
+  if(wordsOnly.includes(" "+blocked+" ")||normalized.includes(blocked))
+   return "That message was blocked by the chat filter. Keep it kind and clean.";
+ const links=body.match(/https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|xyz|top|click|link)\b/gi)||[];
+ if(links.length>1)return "One link per message, please. That keeps chat free of spam.";
+ if(/(.)\1{14,}/.test(body))return "That message looks like spam. Try saying it normally.";
+ return "";
+}
+async function sendChat(event){
+ event.preventDefault();
+ const input=$("spaceChatInput"),body=input.value.trim().slice(0,300);
+ if(!body)return;
+ if(!chatEnabled()){chatNotice("Chat is off for this Space.");return}
+ if(!state.joined||!state.user){
+  chatNotice("Join this Space first, then you can send chat messages.");return;
+ }
+ const now=Date.now();
+ if(now-state.lastChatSentAt<2000){
+  chatNotice("Slow down a little — one message every two seconds.");return;
+ }
+ if(body===state.lastChatBody&&now-state.lastChatSentAt<30000){
+  chatNotice("You just sent that. Try a new message.");return;
+ }
+ const problem=chatFilterProblem(body);
+ if(problem){chatNotice(problem);return}
+ state.lastChatSentAt=now;state.lastChatBody=body;
+ input.value="";
+ const local={id:"local-"+now+"-"+Math.random().toString(36).slice(2,8),
+  room_id:state.roomId,user_id:state.user.id,body,
+  created_at:new Date(now).toISOString(),localOnly:state.chatAvailable!==true};
+ state.chatMessages=[...state.chatMessages,local].slice(-80);
+ renderChat();
+ $("spaceChatMessages").scrollTop=$("spaceChatMessages").scrollHeight;
+ if(state.chatAvailable===false){renderChatChrome();return}
+ const result=await supabase.from("spaces_chat_messages")
+  .insert({room_id:state.roomId,sender_id:state.user.id,body});
+ if(result.error){
+  local.localOnly=true;
+  if(isMissingSchemaError(result.error))state.chatAvailable=false;
+  else chatNotice("That message could not be saved, so it is only on this device.");
+  renderChatChrome();renderChat();
+ }else{
+  state.chatAvailable=true;
+  void loadChat();
  }
 }
 async function authenticateRoom(){
@@ -590,7 +1022,7 @@ async function join({enableMic=false}={}){
    "Room joined, but audio did not connect. Use Reconnect to try again.",
    connected?"success":"error");
  }catch(error){alertStatus(error.message||"Unable to join.","error")}
- finally{state.joining=false;configureControls();}
+ finally{state.joining=false;configureControls();renderChatChrome();dispatchSpaceContext();}
 }
 function stopPolling(){
  if(state.heartbeat)clearInterval(state.heartbeat);if(state.poll)clearInterval(state.poll);
@@ -606,7 +1038,7 @@ function startPolling(){
    await leave();
   }
  },45000);
- state.poll=setInterval(async()=>{await loadPeople();if(state.role==="host")await loadRequests()},15000);
+ state.poll=setInterval(async()=>{await loadPeople();await loadChat();if(state.role==="host")await loadRequests()},15000);
 }
 async function leave(callRpc=true){
  stopPolling();clearSpacePresence();
@@ -625,6 +1057,7 @@ async function leave(callRpc=true){
  if(callRpc&&state.joined&&state.roomId&&state.user)
   await supabase.rpc("spaces_leave",{p_room:state.roomId}).catch(()=>{});
  state.joined=false;state.role="listener";state.desiredMic=false;configureControls();
+ renderChatChrome();dispatchSpaceContext();
 }
 async function goLive(){
  if(!state.roomId)return;
@@ -697,7 +1130,7 @@ async function refreshSpeaking(){
   if(!state.role)throw Error("Room access renewal was denied.");
   state.joined=true;
   const connected=await connectJoinedRoom({enableMic:restoreMic});
-  startPolling();
+  startPolling();renderChatChrome();dispatchSpaceContext();
   alertStatus(connected?"Audio reconnected; microphone preference restored where allowed.":
    "Room access restored, but audio remains unavailable. Try Reconnect again.",
    connected?"success":"error");
@@ -824,7 +1257,9 @@ $("spacesRefresh").addEventListener("click",()=>void loadRooms());
 document.querySelectorAll("[data-space-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.spaceTab)));
 $("spaceBack").addEventListener("click",async()=>{
  await leave();stopSpaceClock();state.roomId=null;state.room=null;
+ state.pinnedSpeakerId=null;state.chatMessages=[];
  $("spaceDetail").hidden=true;$("spacesDiscovery").hidden=false;
+ dispatchSpaceContext();
  history.replaceState({},"","spaces.html");await loadRooms();
 });
 $("spaceShare").addEventListener("click",()=>void shareRoom());
@@ -895,6 +1330,8 @@ $("spaceMic").addEventListener("click",async()=>{
 });
 document.querySelectorAll("[data-react]").forEach(b=>b.addEventListener("click",()=>void react(b.dataset.react)));
 $("spaceInviteForm").addEventListener("submit",inviteListener);
+$("spaceChatForm").addEventListener("submit",sendChat);
+initCoverEditor();
 // Cross-tab handoff and a small command channel for the site-wide mini player.
 window.addEventListener("storage",event=>{
  if(event.key===SPACE_PRESENCE_KEY&&handoffRequested){

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081e29"><meta name="description" content="Host, discover, and join live technology conversations.">
 <title>Live Spaces · Blipmood</title>
 <link rel="stylesheet" href="assets/css/styles.css"><link rel="stylesheet" href="assets/css/spaces-workspaces.css"><link rel="stylesheet" href="assets/css/live-spaces.css"><link rel="stylesheet" href="assets/css/live-gifts.css">
@@ -43,6 +43,24 @@
  <label id="spacesRequestField" class="span-all" hidden>Allow listeners to request speaking access<select name="allow_requests"><option value="true">Yes</option><option value="false">No</option></select></label>
 <label class="span-all">Related published article (optional)<select name="post_id" id="spacesPostId"><option value="">No article linked</option></select></label>
 <label class="span-all">Related community (optional)<select name="community_id" id="spacesCommunityId"><option value="">No community linked</option></select></label>
+<fieldset class="span-all space-cover-field">
+<legend>Cover picture</legend>
+<div class="space-cover-editor">
+<div id="spacesCoverPreview" class="space-cover-preview" aria-hidden="true"><img id="spacesCoverPreviewImg" alt="" hidden><span id="spacesCoverPreviewEmoji">🎙</span></div>
+<div class="space-cover-controls">
+<label>Upload a cover picture<input type="file" id="spacesCoverFile" accept="image/*"></label>
+<label>Or paste a cover picture link<input type="url" name="cover_url" id="spacesCoverUrl" maxlength="600" placeholder="https://example.com/cover.jpg" inputmode="url"></label>
+<label>Cover emoji<input type="text" name="cover_emoji" id="spacesCoverEmoji" maxlength="8" placeholder="🎙" autocomplete="off"></label>
+<div id="spacesCoverEmojis" class="space-cover-emojis" role="group" aria-label="Pick a cover emoji"></div>
+</div>
+</div>
+<p class="space-cover-gallery-label" id="spacesCoverGalleryLabel">Or pick a built-in cover</p>
+<div id="spacesCoverGallery" class="space-cover-gallery" role="group" aria-labelledby="spacesCoverGalleryLabel"></div>
+<div class="studio-action-row"><button type="button" class="btn ghost sm" id="spacesCoverClear">Clear cover</button></div>
+<p id="spacesCoverNotice" class="space-cover-notice" role="status" aria-live="polite">A cover makes your Space stand out in Discover. Upload, paste a link, or pick a built-in cover.</p>
+</fieldset>
+<label class="space-toggle"><span><strong>Live gifts</strong><small>Let listeners send gifts in this Space</small></span><input type="checkbox" name="gifts_enabled" id="spacesGiftsEnabled" checked></label>
+<label class="space-toggle"><span><strong>Live chat</strong><small>Let people in this Space send chat messages</small></span><input type="checkbox" name="chat_enabled" id="spacesChatEnabled" checked></label>
 <div class="studio-action-row span-all"><button type="submit" class="btn" id="spacesSubmit">Create &amp; go live 🎙</button><button type="button" class="btn ghost" id="spacesCancel">Cancel</button></div>
 </form><p class="spaces-permission-tip"><span aria-hidden="true">🎙</span> <strong>Mic transparency:</strong> Creating or joining an open-mic Space means your microphone will turn on after you grant browser permission. You can mute or leave at any time. Host-approved rooms keep listeners muted until permitted to speak.</p>
 </section>
@@ -73,6 +91,7 @@
    <button id="spaceShare" type="button" class="btn ghost sm">↗ Share</button>
    <button id="spaceReport" type="button" class="btn ghost sm" hidden>Report</button></div>
  </div>
+ <div id="spaceCoverBanner" class="space-cover-banner" hidden aria-hidden="true"><img id="spaceCoverBannerImg" alt="" hidden><span id="spaceCoverBannerEmoji">🎙</span></div>
  <div class="space-room-heading">
   <p class="spaces-section-kicker">YOUR LIVE CONVERSATION</p>
   <h2 id="spaceTitle">Space</h2>
@@ -119,7 +138,17 @@
  </section>
  <p class="space-popout-help">“Keep audio while browsing” opens a separate Space window that owns your audio connection. Once connected, you can navigate Blipmood in this tab and use the mini-player to mute or leave. Keep the audio window open; some mobile browsers may suspend background audio.</p>
 <div class="space-reactions" aria-label="Reactions"><button data-react="🔥" type="button">🔥</button><button data-react="😂" type="button">😂</button><button data-react="👏" type="button">👏</button><button data-react="🙌" type="button">🙌</button><button data-react="💯" type="button">💯</button><span id="reactionNotice" role="status" aria-live="polite"></span></div>
-<section class="gift-panel" aria-labelledby="giftTitle">
+<section id="spaceChat" class="space-chat" aria-labelledby="spaceChatTitle">
+<div class="space-panel-heading"><h3 id="spaceChatTitle">Live chat</h3><span id="spaceChatCount">0 messages</span></div>
+<p id="spaceChatNotice" class="space-chat-notice" role="status" aria-live="polite">Chat with people in this Space. Be kind — no spam or abuse.</p>
+<div id="spaceChatMessages" class="space-chat-messages" role="log" aria-label="Space chat messages"></div>
+<form id="spaceChatForm" class="space-chat-composer">
+<label class="space-chat-input-label" for="spaceChatInput">Message</label>
+<input id="spaceChatInput" name="message" maxlength="300" placeholder="Say something…" autocomplete="off" enterkeyhint="send">
+<button id="spaceChatSend" class="btn" type="submit">Send</button>
+</form>
+</section>
+<section id="spaceGiftPanel" class="gift-panel" aria-labelledby="giftTitle">
 <div class="gift-head"><div><span class="gift-eyebrow">LIVE GIFTS · DEMO</span><h3 id="giftTitle">Send a live gift</h3><p>Demo only — no real money, no earnings yet.</p></div>
 <div class="gift-wallet"><div><small>Your balance</small><strong id="giftBalance"></strong></div><div><small>Host earnings</small><strong id="giftHostEarned"></strong></div><div class="gift-wallet-actions"><button id="giftTopup" class="gift-topup" type="button">+ Top up demo</button><button id="giftReset" class="gift-reset" type="button">Reset</button></div></div></div>
 <div id="giftGrid" class="gift-grid" role="listbox" aria-label="Choose a gift"></div>

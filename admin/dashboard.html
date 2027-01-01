@@ -15,6 +15,14 @@
 .admin-ai-studio textarea{resize:vertical;min-height:90px}.admin-visual-toggle{display:flex;gap:9px;align-items:center;line-height:1.5;max-width:100%;font-size:.84rem}
 .admin-visual-preview img{display:block;object-fit:contain;max-height:250px;max-width:100%;border-radius:12px}
 @media(max-width:520px){.admin-ai-grid{grid-template-columns:1fr}}
+.spaces-admin-stack{display:grid;gap:10px}.spaces-admin-card{border:1px solid var(--color-border,#ffffff2a);border-radius:14px;padding:12px;display:grid;gap:6px;min-width:0}
+.spaces-admin-card p{margin:0;overflow-wrap:anywhere}.spaces-admin-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.spaces-admin-error{color:#fda4af}.spaces-admin-thumb{width:40px;height:40px;object-fit:contain;border-radius:8px;vertical-align:middle;margin-right:8px}
+#spacesAdminStatus[data-tone="error"]{color:#fda4af}#spacesAdminStatus[data-tone="ok"]{color:#6ee7b7}
+.spaces-admin-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.spaces-admin-form label{display:grid;gap:5px;font-weight:700;font-size:.82rem;min-width:0}
+.spaces-admin-form :is(input,select){min-width:0;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;font:inherit}
+.spaces-admin-check{display:flex!important;align-items:center;gap:8px}.spaces-admin-check input{width:auto!important}
 </style>
 </head>
   <body class="admin-shell">
@@ -49,6 +57,7 @@
         <button data-tab="themes">Themes</button>
         <button data-tab="ads">Ads</button>
         <button data-tab="requests">Requests</button>
+        <button type="button" data-tab="spaces">Live Spaces</button>
         <button data-tab="profile">My Profile</button>
       </nav>
 
@@ -632,6 +641,42 @@
         <button type="button" class="btn ghost sm" id="contentRequestsLoadMore" data-request-more="content" hidden>Load older</button>
       </section>
 
+      <section class="admin-card" data-panel="spaces" style="display:none;" aria-labelledby="spacesAdminHeading">
+        <h2 id="spacesAdminHeading">Live Spaces</h2>
+        <p class="hint">Gift catalogue, platform gift switch, Space reports, rooms and gift history. Actions are staff-checked on the server; a section whose migration is not applied yet says so in place.</p>
+        <p id="spacesAdminStatus" role="status" aria-live="polite"></p>
+        <div class="inline-actions">
+          <button type="button" class="btn ghost" id="spacesAdminRefresh">Refresh</button>
+          <label class="spaces-admin-check"><input type="checkbox" id="spacesAdminGiftsToggle" disabled> Platform gifts (set with the buttons)</label>
+          <button type="button" class="btn" id="spacesAdminGiftsOn">Turn gifts ON</button>
+          <button type="button" class="btn ghost" id="spacesAdminGiftsOff">Turn gifts OFF</button>
+        </div>
+        <h3 id="spacesAdminGiftFormTitle" style="margin-top:20px;">Add a gift</h3>
+        <form id="spacesAdminGiftForm" class="spaces-admin-form">
+          <label>Gift id<input name="id" required maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="e.g. golden-rose"></label>
+          <label>Name<input name="name" required maxlength="80" placeholder="Golden Rose"></label>
+          <label>Price (QB)<input name="price_qb" type="number" min="1" step="1" required></label>
+          <label>Tier<input name="tier" type="text" maxlength="32" placeholder="standard / premium / luxury"></label>
+          <label>Host share %<input name="host_share_pct" type="number" min="0" max="100" step="0.5" value="50"></label>
+          <label>Video path / URL<input name="video_path" required maxlength="500" placeholder="assets/gifts/….mp4"></label>
+          <label>Thumbnail path / URL<input name="thumb_path" maxlength="500" placeholder="assets/gifts/thumbs/….jpg"></label>
+          <label>Sort order<input name="sort_order" type="number" step="1" placeholder="0"></label>
+          <label class="spaces-admin-check"><input type="checkbox" name="active" checked> Active (visible in gift panel)</label>
+          <div class="inline-actions">
+            <button type="submit" class="btn">Save gift</button>
+            <button type="button" class="btn ghost" id="spacesAdminGiftReset">Clear form</button>
+          </div>
+        </form>
+        <h3 style="margin-top:20px;">Gift catalogue</h3>
+        <div id="spacesAdminGiftList"><p class="hint">Open this tab to load the catalogue.</p></div>
+        <h3 style="margin-top:20px;">Reports inbox</h3>
+        <div id="spacesAdminReports"><p class="hint">Open this tab to load reports.</p></div>
+        <h3 style="margin-top:20px;">Rooms</h3>
+        <div id="spacesAdminRooms"><p class="hint">Open this tab to load rooms.</p></div>
+        <h3 style="margin-top:20px;">Gift history</h3>
+        <div id="spacesAdminGiftHistory"><p class="hint">Open this tab to load gift history.</p></div>
+      </section>
+
       <section class="admin-card" data-panel="profile" style="display:none;">
         <h2>Admin Profile</h2>
         <div id="adminProfile"></div>
@@ -641,6 +686,7 @@
     </main>
 
     <script type="module" src="../assets/js/admin.js"></script>
+    <script type="module" src="../assets/js/spaces-admin.mjs"></script>
   <script type="module" src="/assets/js/admin-ai-studio.mjs"></script>
 </body>
 </html>
